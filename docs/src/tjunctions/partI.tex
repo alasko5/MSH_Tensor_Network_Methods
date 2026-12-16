@@ -385,13 +385,13 @@ $g_\eta(x) = e^{-x^2/2\eta_g^2}/(\sqrt{2\pi}\eta_g)$ with $\eta_g = 0.01$; frequ
 \paragraph{Steps of the section (top-level code).}
 \begin{enumerate}
 \item \code{zero\_mode\_subspace(HB, sites; nzero=6)}: the six smallest-$|E|$ states (four MZMs and the $\pm0.127$ bound state of the trivial
-  junction 2) plus the gap-check state; 41~s.
+  junction 2) plus the gap-check state; 49~s.
 \item \code{ritz}: energies $[-0.127, -1.12\times10^{-9}, -1.08\times10^{-9}, 1.03\times10^{-9}, 1.13\times10^{-9}, 0.127]$, window edge 0.268.
 \item LDOS $A(\mathbf r,\omega) = \sum_k w_k(\mathbf r)\,g_\eta(\omega - E_k)$ with $w_k = |u|^2+|v|^2$ from \code{site\_uv}: total
   (particle + hole, spin-summed). The window $|\omega|\le0.2$ lies inside the edge 0.268, so these six states are all that contribute.
   Check: $\sum_{\mathbf r}\int A\,d\omega = 6.0000$; max $A = 17.34$. Written to \code{msh\_array\_ldos\_tn.csv} (columns \code{x,y,omega,A}).
 \item MZMs: the four Ritz states of smallest $|E|$ $\to$ \code{refine\_subspace} ($\sigma = 10^{-3}$) $\to$ \code{localize\_majoranas} with
-  \code{array\_position\_mpo} $\to$ \code{clean\_majoranas} $\to$ \code{pair\_modes}, giving \code{γ0} and \code{ψ0}; 279~s. Centres
+  \code{array\_position\_mpo} $\to$ \code{clean\_majoranas} $\to$ \code{pair\_modes}, giving \code{γ0} and \code{ψ0}; 231~s. Centres
   $-46.5, -17.5, 16.5, 45.5$; $\langle\psi|H|\psi\rangle = 1.09\times10^{-9}, 1.16\times10^{-9}$; $\Delta Q$ of the two modes
   $2.4\times10^{-6}$ and $-2.5\times10^{-7}$.
 \end{enumerate}
@@ -443,7 +443,7 @@ result merged with the wall time \code{secs}.
 
 \paragraph{Final Hamiltonian.} \code{HT = protocol("F").B(Tf)} is the Hamiltonian at the end of the fusion (the same for every run).
 \code{zero\_mode\_subspace(HT, sites; nzero=4)}, \code{refine\_subspace} and \code{ritz} give its four lowest states
-\code{φF} with energies $[-0.0439, -1.16\times10^{-9}, 1.16\times10^{-9}, 0.0439]$ (253~s). Pair A is split to $\pm E_A$, pair B stays at zero.
+\code{φF} with energies $[-0.0439, -1.16\times10^{-9}, 1.16\times10^{-9}, 0.0439]$ (233~s). Pair A is split to $\pm E_A$, pair B stays at zero.
 
 \begin{function}{fusion\_leak(ψ)}
 \begin{Verbatim}
@@ -514,19 +514,20 @@ values appear in Table~\ref{tab:compare}.
 %----------------------------------------------------------------------
 \subsection{Section 9: cost of the tensor-network route}
 
-Measured wall times (from the cache for TDVP; each evolution on one thread, six at once):
+Measured wall times (TDVP Z and X from their 0.2.0 cache, six evolutions at once, one thread each; F recomputed with TensorBinding 0.3.0,
+its two evolutions alone on the machine, hence the shorter time per step):
 
 \begin{center}
 \begin{tabular}{lrrr}
 \toprule
 Step & Wall time & Steps & Per step\\
 \midrule
-DMRG, six subgap states & 0:00:41 & & \\
-refinement + localization & 0:04:39 & & \\
-DMRG, final Hamiltonian & 0:04:13 & & \\
+DMRG, six subgap states & 0:00:49 & & \\
+refinement + localization & 0:03:51 & & \\
+DMRG, final Hamiltonian & 0:03:53 & & \\
 TDVP Z, mode A / B & 1:17:48 / 1:06:57 & 44\,600 & 104.7 / 90.1 ms\\
 TDVP X, mode A / B & 2:18:53 / 2:16:30 & 81\,400 & 102.4 / 100.6 ms\\
-TDVP F, mode A / B & 0:08:06 / 0:06:32 & 3\,800 & 127.9 / 103.3 ms\\
+TDVP F, mode A / B & 0:04:31 / 0:03:37 & 3\,800 & 71.2 / 57.2 ms\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -545,9 +546,9 @@ the MPS and \code{dense\_size} $= 4\,n_{\rm site}$.
 \toprule
 $L$ & sites & TDVP step & MPS entries & dense entries\\
 \midrule
-4 & 144 & 93.3 ms & 4845 & 576\\
-5 & 288 & 115.4 ms & 5997 & 1152\\
-6 & 576 & 247.3 ms & 7149 & 2304\\
+4 & 144 & 71.4 ms & 4845 & 576\\
+5 & 288 & 115.2 ms & 5997 & 1152\\
+6 & 576 & 222.9 ms & 7149 & 2304\\
 \bottomrule
 \end{tabular}
 \end{center}

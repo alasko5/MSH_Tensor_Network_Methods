@@ -87,10 +87,11 @@ Other caches and large outputs (`*.jls`, other `*.npz`, `*.npy`, `*.h5`, the fig
 ## Running
 
 1. **Julia notebooks.** Julia 1.13. `Project.toml` and `Manifest.toml` pin the exact package versions (TensorBinding 0.3.0
-   from the General registry, ITensors 0.9, ITensorMPS 0.3, Plots, NPZ, IJulia). The saved outputs of
-   `kitaev_charge_difference.ipynb`, `msh_chain_tn.ipynb` (and `msh_chain_tn_results.npz`) and `msh_chain_compare.ipynb`
-   were produced with TensorBinding 0.3.0; those of the other notebooks with 0.2.0, which 0.3.0 reproduces apart from
-   timings (see "TensorBinding 0.3" below). From this
+   from the General registry, ITensors 0.9, ITensorMPS 0.3, Plots, NPZ, IJulia). The saved outputs of the
+   Julia notebooks were produced with TensorBinding 0.3.0, except `msh_substrate/msh_substrate_ldos_tn.ipynb` (0.2.0).
+   Long runs that the notebooks load from cache files (the T-junction
+   Z/X TDVP, the substrate candidate scan, TDVP and LDOS runs in `msh_substrate/data/`) were computed with 0.2.0; one
+   run of each kind was recomputed with 0.3.0 and agreed to the last bit (see "TensorBinding 0.3" below). From this
    directory:
    ```bash
    julia --project=. -e 'using Pkg; Pkg.instantiate()'
@@ -144,3 +145,6 @@ Other caches and large outputs (`*.jls`, other `*.npz`, `*.npy`, `*.h5`, the fig
   time of the 0.2 zip-up products (`product = :zipup`). McWeeny now stops at its truncation floor and warns
   (Kitaev notebook: 1.3e-8 against tol 1e-8). ΔQ, Majorana profiles, leakages and gate results agree to their
   printed digits; only quantities at round-off or truncation level (e.g. Kitaev ΔQ below 1e-8) change.
+  For the T-junction and substrate systems the MPOs are bitwise identical in both versions, so cached 0.2.0 runs stand:
+  recomputed with 0.3.0, the T-junction F TDVP, the substrate zero-mode benchmark (64 to 2048² sites), three substrate
+  TDVP runs (16×4, 128×2, 1024²) and the 256² subgap levels reproduced their cache files exactly, apart from wall times.
