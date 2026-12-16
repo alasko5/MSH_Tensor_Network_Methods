@@ -282,14 +282,15 @@ $\|H\psi\|$ by exact MPO--MPS application (\code{alg="naive"}, \code{truncate=fa
 
 \begin{function}{zero\_mode\_subspace(HB, sites; nzero=2, η=1e-2, seed=1234, nsweeps=20, maxdim=[10,20,50,100,200], cutoff=1e-14, cutoff\_K=1e-14, noise=[1e-6,1e-7,1e-8,0], weight=10, eigsolve\_krylovdim=20, eigsolve\_maxiter=3)}
 \begin{Verbatim}
-    K = TB.build_K(HB, sites, 0.0, η; cutoff_K)        # TB's default cutoff_K = 1e-8 would drop η²
+    K = TB.build_K(HB, sites, 0.0, η; cutoff_K)        # TB 0.2's default cutoff_K = 1e-8 dropped η²
     for k in 1:nzero+1
         ψ0 = random_mps(sites; linkdims=10)
         _, ψ = isempty(ψs) ? dmrg(K, ψ0; ...) : dmrg(K, ψs, ψ0; weight, ...)
 \end{Verbatim}
 Finds \code{nzero} states of smallest $|E|$ plus one extra state. \emph{Method:} \code{TB.build\_K(H, sites, ω=0, η)} builds
 $K = (H-\omega)^2 + \eta^2$ as an MPO (product of MPOs, truncated at \code{cutoff\_K}). The cutoff is set to $10^{-14}$ because, per the
-comment, TensorBinding's default $10^{-8}$ would drop $\eta^2 = 10^{-4}$. DMRG then finds the ground state of $K$ and, one at a time, the
+comment, TensorBinding 0.2's default $10^{-8}$ dropped $\eta^2 = 10^{-4}$ (from 0.3 the default is at most $10^{-4}\eta^4$, and
+the explicit value is used as given). DMRG then finds the ground state of $K$ and, one at a time, the
 next states with a penalty \code{weight}$\,\sum_j\ket{\psi_j}\bra{\psi_j}$ on the states already found (ITensorMPS excited-state DMRG). The
 bond dimension grows along \code{maxdim}; \code{noise} helps the early sweeps. \code{eigsolve\_krylovdim = 20} is needed: the markdown
 states that the default stalls at $\|H\psi\|\approx0.2$.

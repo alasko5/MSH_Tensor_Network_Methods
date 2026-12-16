@@ -17,7 +17,7 @@
 {\LARGE\bfseries MSH chain on a 2D substrate}\\[0.5em]
 {\Large Function reference}\\[1.2em]
 \resizebox{\linewidth}{!}{\begin{tabular}{ll}
-\code{msh\_substrate\_tn.ipynb} & Julia, TensorBinding.jl / ITensors: quantics MPO, penalized DMRG\\
+\code{msh\_substrate\_tn.ipynb} & Julia, TensorBinding.jl 0.3.0 / ITensors: quantics MPO, penalized DMRG\\
 \code{msh\_substrate\_python.ipynb} & Python, SciPy / MUMPS: sparse matrix, dense and shift-invert reference\\
 \code{msh\_substrate\_scaling.ipynb} & Python: cost of the methods against system size (plots)\\
 \code{msh\_substrate\_td\_python.ipynb} & Python: the fusion ramp, dense and sparse-matrix reference evolution\\
@@ -28,7 +28,7 @@
 \code{ftz.c} & C: flush-to-zero / denormals-are-zero switch for \code{mumps\_ftz}\\
 \end{tabular}}\\[1.2em]
 Repository \code{MSH\_Tensor\_Network\_Methods}, branch \code{msh-substrate}\\[0.3em]
-3 November 2026
+16 December 2026
 \end{center}
 
 \vspace{1em}
@@ -169,7 +169,8 @@ position register (y bits, then x bits) read as one binary number is
 \[
 n = i_x + i_yN_x,
 \]
-TensorBinding's 2D row-major convention. A shift by one site in $x$ is therefore $\ket n\to\ket{n+1}$ and a shift by one row is
+the row-major order of TensorBinding's binary layout (its 0.2 order; 0.3's builders default to an anti-mirror layout in 2D, which this
+hand-built MPO does not use). A shift by one site in $x$ is therefore $\ket n\to\ket{n+1}$ and a shift by one row is
 $\ket n\to\ket{n+N_x}$, both binary adders on the whole register. In the dense form of the MPO (\code{dense}, big-endian over the
 sites) the index is $n_b\cdot2N + \sigma N + n$ with $n_b,\sigma\in\{0,1\}$. The x qubits are the sites
 $3+L_y,\dots,2+L_y+L_x$ (\code{xqubits}).
@@ -1399,7 +1400,8 @@ at the leaking point, $\chi(\psi_f)$ 43 and 211--214; agreement with the sparse 
 
 \paragraph{Section 3: whole-map KPM.} \code{chebyshev\_mpo\_chi} runs the MPO Chebyshev recursion $T_{n+1} = 2\tilde HT_n - T_{n-1}$ (cap 256,
 cutoff $10^{-10}$) at $32\times32$: $\chi(T_n)$ = 18, 123, 203, 256 at $n$ = 2, 5, 10, 15, then about 7.5 s per step. The prototype with
-TensorBinding's \code{KPM\_Tn} and \code{get\_ldos\_diag\_from\_Tn} (512 moments, 61 energies) ran over 4 hours without finishing, against 48 s for
+TensorBinding's \code{KPM\_Tn} and \code{get\_ldos\_diag\_from\_Tn} (512 moments, 61 energies; TensorBinding 0.2.0, not repeated with 0.3's
+density-matrix products) ran over 4 hours without finishing, against 48 s for
 the exact KPM from dense eigenpairs: not viable.
 
 \paragraph{Section 4: per-site KPM.} \code{site\_kpm\_moments} at the first chain site, 512 moments, cap 512: 304 s per site at $256^2$ and 382 s at
