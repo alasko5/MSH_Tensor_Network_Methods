@@ -20,9 +20,9 @@
 \vspace{0.3cm}
 {\large Repository: \code{MSH\_Tensor\_Network\_Methods}\par}
 \vspace{0.3cm}
-{\large Julia 1.13, TensorBinding.jl, ITensors.jl / ITensorMPS.jl\par}
+{\large Julia 1.13, TensorBinding.jl 0.3.0, ITensors.jl / ITensorMPS.jl\par}
 \vspace{1.5cm}
-{\large 2026-10-29\par}
+{\large 2026-12-16\par}
 \vfill
 \begin{minipage}{0.85\textwidth}\small
 This document explains every function and helper defined in the notebook: what it computes, the method,
@@ -45,16 +45,18 @@ The notebook studies a spinless one-dimensional Kitaev chain with nearest-neighb
 on-site potential $V(x)$ (called the chemical potential in the notebook) and nearest-neighbour $p$-wave pairing.
 Every Hamiltonian is created with three TensorBinding calls:
 \begin{Verbatim}
-H = TensorBinding.get_Hamiltonian("chain_1d", 1.0; L = Lℓ)   # chain of 2^L sites, hopping 1.0
+H = TensorBinding.get_Hamiltonian("chain_1d", 1.0; L = Lℓ, layout = :binary)   # 2^L sites, hopping 1.0
 TensorBinding.add_onsite!(H, Vf)                               # V(x); Vf receives a 0-indexed site
 TensorBinding.add_superconductivity!(H, 1.0)                   # pairing amplitude 1.0
 \end{Verbatim}
 For spinless fermions \code{add\_superconductivity!} prints \emph{``On-site (s-wave) pairing is forbidden for
 spinless fermions \ldots{} Constructing nearest-neighbour p-wave instead''}, so the pairing is nearest-neighbour
 $p$-wave with $\Delta = 1$. The resulting object is a \code{TBHamiltonian} (printed as
-\code{L=6, N=64 +BdG, maxlinkdim=5}) whose field \code{.mpo} is the Bogoliubov--de~Gennes (BdG) Hamiltonian as an
-MPO, \code{.sites} its site indices, \code{.L} the number of position bits and \code{.N}$=2^L$ the number of lattice
-sites.
+\code{L=6, N=64 +BdG, maxlinkdim=6 | \ldots{} | layout: binary}) whose field \code{.mpo} is the Bogoliubov--de~Gennes
+(BdG) Hamiltonian as an MPO, \code{.sites} its site indices, \code{.L} the number of position bits and \code{.N}$=2^L$
+the number of lattice sites. \code{layout = :binary} keeps the site order $[\tau;\ b_1\cdots b_L]$ (Nambu site
+first), which the notebook relies on when it builds basis states and $\tau$ operators on \code{H.sites[1]}; from
+TensorBinding 0.3 the default \code{layout = :auto} would put the Nambu site after the position bits.
 
 \paragraph{Sign conventions of the library Hamiltonian.}
 Cell 35 reads the dense BdG matrix of the hopping-plus-pairing part off the MPO (\code{dense\_bdg}, \S\ref{sec:td})
@@ -63,7 +65,7 @@ and compares it element by element with
   H_{\text{BdG}}=\begin{pmatrix} h & \Delta\\ \Delta^\dagger & -h^{T}\end{pmatrix},\qquad
   h_{x,x\pm1}=+t,\quad \Delta_{x,x+1}=+\Delta,\quad \Delta_{x+1,x}=-\Delta,\quad \Delta_{x,x}=0,
 \]
-with $t=\Delta=1$ (maximum deviation $3.6\times10^{-15}$). In second quantization,
+with $t=\Delta=1$ (maximum deviation $3.8\times10^{-15}$). In second quantization,
 \[
   H=\sum_x\Bigl[t\,(c_x^\dagger c_{x+1}+\text{h.c.})+\Delta\,(c_x^\dagger c_{x+1}^\dagger+\text{h.c.})+V(x)\,c_x^\dagger c_x\Bigr],
 \]
@@ -212,8 +214,9 @@ Here only $\omega=0$ is used, and $\eta^2$ shifts every eigenvalue of $K$ by the
 states DMRG finds nor its convergence (Krylov iterations are invariant under a constant shift). The notebook's comment
 records a check on the $\ell=6$ chain: with $\eta=0$, $E_{\text{mode}}$ and $E_{\text{bulk}}$ agree to all printed digits
 and the overlap of the two fermion modes is 1. \code{lowest\_bulk} subtracts $\eta^2$ again. The value $\eta=10^{-2}$ is
-kept for consistency with the MSH notebooks. \code{cutoff\_K} must stay small (here equal to \code{cutoff}): the package
-default $10^{-8}$ can truncate the $\eta^2$ term of the MPO.
+kept for consistency with the MSH notebooks. \code{cutoff\_K} must stay small (here equal to \code{cutoff}, passed
+explicitly): a cutoff $\gtrsim\eta^4$ truncates the $\eta^2$ term of the MPO. TensorBinding 0.2's default $10^{-8}$ did;
+from 0.3 the default is $\min(10^{-8}, 10^{-4}\eta^4, \ldots)$, and an explicit value is used as given.
 
 \textbf{DMRG runs.} The first DMRG gives $\psi_1$. The second DMRG adds a penalty of
 weight 10 against $\psi_1$ (ITensor's \code{dmrg(H, [ψ1], ψ0; weight)}), so it converges to the next eigenvector of
@@ -352,7 +355,7 @@ ldos = TensorBinding.get_ldos_spatial(H0, Ncheb, collect(omega); num_x=H0.N, mod
 \end{Verbatim}
 The library routine computes the spatially resolved LDOS $A(x,\omega)$ with the kernel polynomial method (KPM):
 200 Chebyshev moments, MPO mode, bond dimension 60, on 1500 energies in $[-4,4]$ for all 64 sites. The printed log
-shows that the spectral bounds were estimated by DMRG ($E_{\min}=-5.990$, $E_{\max}=5.990$, scale $6.589$); the
+shows that the spectral bounds were estimated by DMRG ($E_{\min}=-5.990$, $E_{\max}=5.988$, scale $6.588$); the
 Hamiltonian is rescaled to $[-1,1]$ with these bounds. The Chebyshev moments are damped with the Jackson kernel
 (the library default, written out in the call; Lorentz, Fej\'er and Dirichlet kernels are the alternatives); see
 Weiße \emph{et al.}, Rev.\ Mod.\ Phys.\ \textbf{78}, 275 (2006). Because \code{H0} has a Nambu index, the library
@@ -360,6 +363,10 @@ switches the Nambu projection on automatically (printed info line); with the sec
 at \code{nothing} it sums the particle and hole sectors, so
 $A(x,\omega)=\sum_n\bigl(|u_n(x)|^2+|v_n(x)|^2\bigr)\,\delta_{\text{KPM}}(\omega-E_n)$, symmetric in $\omega$. The
 result is a matrix with one row per energy and one column per site; it is plotted in Figure~\ref{fig:ldos}.
+TensorBinding 0.3 truncates the MPO products of the Chebyshev recursion in the true metric by default
+(\code{product = :densitymatrix}); compared with 0.2's zip-up products (\code{product = :zipup}) this moves the
+gap edge read off the LDOS (\code{kpm\_gap}) by $1.4\times10^{-4}$, far below the KPM resolution
+$\approx\pi\cdot6.59/200\approx0.1$.
 
 \begin{figure}[H]
 \centering
@@ -417,7 +424,7 @@ the mode:
   \epsilon_F = -\frac{E_{\text{mode}} + E_{\text{gap}}}{2},
 \]
 with $E_{\text{mode}}$ the energy returned by \code{fermion\_mode} and $E_{\text{gap}}$ from \code{kpm\_gap}. Printed:
-$E_{\text{mode}}=0.018763$, $E_{\text{gap}}=1.15365$, $\epsilon_F=-0.58621$.
+$E_{\text{mode}}=0.018763$, $E_{\text{gap}}=1.15379$, $\epsilon_F=-0.58628$.
 
 \paragraph{McWeeny purification.}
 \begin{Verbatim}
@@ -433,7 +440,11 @@ with the Hamiltonian's stored KPM \code{center} and \code{scale}.
 
 \textbf{Accuracy settings.} The markdown states that accuracy needs \code{cutoff=1e-20} and \code{tol=1e-8}. With
 looser settings, or by iterating past convergence, $P_{\text{bulk}}$ drifts to an error of about $10^{-5}$, because
-McWeeny does not correct errors that mix occupied and empty states, so they accumulate.
+McWeeny does not correct errors that mix occupied and empty states, so they accumulate. Since TensorBinding 0.3,
+\code{mcweeny\_purify} stops when $\lVert\rho^2-\rho\rVert$ no longer decreases (its truncation floor), returns the
+iterate with the smallest $\lVert\rho^2-\rho\rVert$ and warns if that is above \code{tol}. Here it stops at iteration 14
+with $\lVert\rho^2-\rho\rVert/\lVert\rho\rVert=1.3\times10^{-8}$, just above \code{tol}, and prints that warning; the checks
+below ($\Tr P_{\text{bulk}}$, the mode occupations) are as accurate as before.
 
 \paragraph{Logical states.}
 \begin{Verbatim}
@@ -452,7 +463,7 @@ psi_bar = Cop(psi)
       $\bra{\bar\psi}\Gamma\ket{\bar\psi}$: $0.99999999999997$ for $\ket{0}$, $-1.7\times10^{-14}$ for $\ket{1}$.
 \item Many-body energies $E_{0,1}=\tfrac12\Tr(H\Gamma_{0,1})$ (up to a constant), evaluated exactly as
       \code{inner(H0.mpo, Γ)/2} since \code{inner(A,B)} $=\Tr(A^\dagger B)$:
-      $E_1-E_0 = 0.0187632080507$, compared with $E=0.0187632080507$ from \code{fermion\_mode}. The comment notes
+      $E_1-E_0 = 0.0187632080498$, compared with $E=0.0187632080507$ from \code{fermion\_mode}. The comment notes
       that this difference is small only when the MZMs are far apart; here $\ell=6$.
 \end{itemize}
 
@@ -502,7 +513,7 @@ time-dependent section.
 \begin{Verbatim}
 reg = region(ℓ)
 Vf(n) = (n + 1) in reg ? V_in : V_out
-H = TensorBinding.get_Hamiltonian("chain_1d", 1.0; L = Lℓ)
+H = TensorBinding.get_Hamiltonian("chain_1d", 1.0; L = Lℓ, layout = :binary)
 TensorBinding.add_onsite!(H, Vf); TensorBinding.add_superconductivity!(H, 1.0)
 pb(x) = basis_state(s, vcat([0], to_bits(x - 1, Lℓ)))
 onsite_err = maximum(abs(real(inner(pb(x)', H.mpo, pb(x))) - Vf(x - 1)) for x in 1:Nℓ)
@@ -536,7 +547,7 @@ $\delta n(x)=|u_f(x)|^2-|u_{\bar f}(x)|^2$ with $\bar\psi_f=C\psi_f$ (the commen
 $\Gamma_0$ and $\Gamma_1$''; the bulk cancels, so only $\psi_f$ and $C\psi_f$ enter). By Eq.~\eqref{eq:dq} it equals
 method 1 analytically: $u_{\bar f}=v_f^*$, so $\sum_x(|u_f|^2-|u_{\bar f}|^2)=\bra{\psi_f}\tau_z\ket{\psi_f}$. Method 2
 is therefore an independent evaluation of the same number. It returns a single number. Used in cell 24 for every
-entry of the sweep; the cell prints $\max_\ell|\Delta Q_\ell^{(1)}-\Delta Q_\ell^{(2)}| = 5.6\times10^{-16}$, and the
+entry of the sweep; the cell prints $\max_\ell|\Delta Q_\ell^{(1)}-\Delta Q_\ell^{(2)}| = 7.8\times10^{-16}$, and the
 two curves coincide in Figure~\ref{fig:dql}.
 \end{function}
 
@@ -599,7 +610,7 @@ to round-off), it does not compute $E$ and does not choose the $+E$ branch, and 
 $\eta$, seed and cutoff of \code{doublet}. Returns the normalised $\psi$.
 
 Used once (cell 29): \code{ψf\_init = initial\_mode(H\_of\_t\_alt(0.0, 1.0, smoothstep), st, Lt)}; $H(0)$ is the same
-for every $T$ and ramp. Printed checks: $\lVert H\psi\rVert = 1.12\times10^{-12}$ (the MZMs at the ends of the
+for every $T$ and ramp. Printed checks: $\lVert H\psi\rVert = 8.2\times10^{-13}$ (the MZMs at the ends of the
 32-site topological chain are at zero energy to this precision) and $\Delta Q(0)=4.6\times10^{-15}$.
 \end{function}
 
@@ -673,7 +684,7 @@ H_of_t_alt(t, T, ramp) = +(H_static.mpo, onsite_mpo(x -> mu_xt(x, t, T, ramp)); 
 pbt(x) = basis_state(st, vcat([0], to_bits(x - 1, Lt)))
 \end{Verbatim}
 $H(t) = H_{\text{static}} + \tau_z\otimes\operatorname{diag}\mu(x,t)$, where \code{H\_static} (hopping and pairing,
-no on-site term) is built once with \code{get\_Hamiltonian("chain\_1d", 1.0; L = Lt)} and
+no on-site term) is built once with \code{get\_Hamiltonian("chain\_1d", 1.0; L = Lt, layout = :binary)} and
 \code{add\_superconductivity!(H\_static, 1.0)}; \code{st = H\_static.sites}. \code{pbt(x)} is the particle-sector
 basis state at $x$. Cell 28 checks $\max_x|\langle0,x|H|0,x\rangle-\mu(x,t)|$ for $T=80$:
 \begin{center}
@@ -681,9 +692,9 @@ basis state at $x$. Cell 28 checks $\max_x|\langle0,x|H|0,x\rangle-\mu(x,t)|$ fo
 \toprule
 $t$ & max on-site error & \code{maxlinkdim(H)} \\
 \midrule
-0  & $1.8\times10^{-15}$ & 5 \\
-40 & $3.4\times10^{-14}$ & 8 \\
-80 & $1.1\times10^{-14}$ & 6 \\
+0  & $1.6\times10^{-15}$ & 5 \\
+40 & $5.8\times10^{-15}$ & 8 \\
+80 & $8.9\times10^{-15}$ & 6 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -722,7 +733,8 @@ resulting non-adiabatic error and $\Delta Q(t)$.
 \code{evolve\_with\_tdvp\_timedep}\linebreak[3] evaluates $H$ at the step midpoint $t_{\text{mid}}=(k-\tfrac12)\,dt$, uses two-site
 TDVP by default (\code{nsite = 2}), normalises after each step by default, and returns all \code{nsteps+1} states.
 The notebook sets \code{maxdim = 64}, \code{cutoff = 1e-20}, Krylov tolerance $10^{-12}$ with Krylov dimension 30,
-and \code{reverse\_step = true} (the comment: a sweep consists of a forward and a backward pass through the MPS).
+and \code{reverse\_step = true} (the comment: a sweep consists of a forward and a backward pass through the MPS;
+the default since TensorBinding 0.3, false before).
 
 \textbf{Analysis.}
 \begin{itemize}
@@ -796,7 +808,7 @@ index $n_b N_t + x$. \code{dense\_bdg} converts an MPO to the dense $2N_t\times2
 
 \textbf{Convention check.} The cell also builds \code{Hs\_d = dense\_bdg(H\_static.mpo)} and compares it with the
 reference matrix $[h\ \Delta;\ \Delta^\dagger\ {-h^T}]$ of \S\ref{sec:model} (\code{h\_ref}, \code{Δ\_ref}); it prints
-$h_{12}=1$, $\Delta_{12}=1$, $\Delta_{21}=-1$, $\Delta_{11}=-1.9\times10^{-17}$ and a maximum deviation of $3.6\times10^{-15}$.
+$h_{12}=1$, $\Delta_{12}=1$, $\Delta_{21}=-1$, $\Delta_{11}=-4.8\times10^{-34}$ and a maximum deviation of $3.8\times10^{-15}$.
 \end{function}
 
 \begin{function}{vec\_to\_mps(c; cutoff=1e-16)}
@@ -937,11 +949,11 @@ $t$ (log scale), the difference between the evolved and the adiabatic bulk.}
 Quantity & Value \\
 \midrule
 $E_{\text{mode}}$ (\code{fermion\_mode}) & 0.0187632081 \\
-$E_{\text{gap}}$ (\code{kpm\_gap}) & 1.1536543281 \\
-$\epsilon_F=-(E_{\text{mode}}+E_{\text{gap}})/2$ & $-0.5862087681$ \\
-$\Tr P_{\text{bulk}}$ & 62.999999999993 \\
-$\bra{\psi}\Gamma_0\ket{\psi}$, $\bra{\psi}\Gamma_1\ket{\psi}$ & $9.0\times10^{-13}$, 1.0000000000009 \\
-$\bra{\bar\psi}\Gamma_0\ket{\bar\psi}$, $\bra{\bar\psi}\Gamma_1\ket{\bar\psi}$ & 0.99999999999997, $-1.7\times10^{-14}$ \\
+$E_{\text{gap}}$ (\code{kpm\_gap}) & 1.1537944040 \\
+$\epsilon_F=-(E_{\text{mode}}+E_{\text{gap}})/2$ & $-0.5862788060$ \\
+$\Tr P_{\text{bulk}}$ & 62.999999999986 \\
+$\bra{\psi}\Gamma_0\ket{\psi}$, $\bra{\psi}\Gamma_1\ket{\psi}$ & $-1.4\times10^{-13}$, 0.99999999999985 \\
+$\bra{\bar\psi}\Gamma_0\ket{\bar\psi}$, $\bra{\bar\psi}\Gamma_1\ket{\bar\psi}$ & 0.99999999999993, $-8.5\times10^{-14}$ \\
 $E_1-E_0=\tfrac12\Tr[H(\Gamma_1-\Gamma_0)]$ & 0.0187632081 \\
 \bottomrule
 \end{tabular}
@@ -951,13 +963,15 @@ $E_1-E_0=\tfrac12\Tr[H(\Gamma_1-\Gamma_0)]$ & 0.0187632081 \\
 The cell prints all 40 entries. $\Delta Q$ is negative for $\ket{1}$ (the
 $+E$ member). $E$ halves with each added site from $\ell\approx5$ on, and $|\Delta Q|$ falls by about the same factor;
 $|E_{\text{bulk}}|$ decreases from 2.02 to
-1.006 and stays above $2E$ in every case (no gap-check warning).
+1.006 and stays above $2E$ in every case (no gap-check warning). Below $|\Delta Q|\approx10^{-8}$ ($\ell\gtrsim32$) the
+last digits are set by the DMRG truncation: TensorBinding 0.2.0 gave values that differ by up to 20\% at $\ell=40$
+($-4.88\times10^{-11}$ there), while all entries with $\ell\le31$ agree to the printed precision.
 \begin{center}\small
 \begin{tabular}{@{}rlll@{\qquad}rlll@{}}
 \toprule
 $\ell$ & $\Delta Q$ & $E$ & $|E_{\text{bulk}}|$ & $\ell$ & $\Delta Q$ & $E$ & $|E_{\text{bulk}}|$\\
 \midrule
-1 & $-0.8481$ & $0.7379$ & 2.0181 & 21 & $-1.179\times10^{-5}$ & $5.722\times10^{-7}$ & 1.0235 \\
+1 & $-0.8481$ & $0.7379$ & 2.0183 & 21 & $-1.179\times10^{-5}$ & $5.722\times10^{-7}$ & 1.0235 \\
 2 & $-0.6107$ & $0.322$ & 2.0181 & 22 & $-6.180\times10^{-6}$ & $2.861\times10^{-7}$ & 1.0214 \\
 3 & $-0.4209$ & $0.1536$ & 1.7891 & 23 & $-3.233\times10^{-6}$ & $1.431\times10^{-7}$ & 1.0196 \\
 4 & $-0.2766$ & $0.07557$ & 1.5330 & 24 & $-1.688\times10^{-6}$ & $7.153\times10^{-8}$ & 1.0179 \\
@@ -965,18 +979,18 @@ $\ell$ & $\Delta Q$ & $E$ & $|E_{\text{bulk}}|$ & $\ell$ & $\Delta Q$ & $E$ & $|
 6 & $-0.1052$ & $0.01876$ & 1.2746 & 26 & $-4.578\times10^{-7}$ & $1.788\times10^{-8}$ & 1.0152 \\
 7 & $-0.06191$ & $9.377\times10^{-3}$ & 1.2077 & 27 & $-2.378\times10^{-7}$ & $8.941\times10^{-9}$ & 1.0141 \\
 8 & $-0.03563$ & $4.688\times10^{-3}$ & 1.1616 & 28 & $-1.234\times10^{-7}$ & $4.470\times10^{-9}$ & 1.0131 \\
-9 & $-0.02016$ & $2.344\times10^{-3}$ & 1.1288 & 29 & $-6.399\times10^{-8}$ & $2.235\times10^{-9}$ & 1.0122 \\
-10 & $-0.01125$ & $1.172\times10^{-3}$ & 1.1048 & 30 & $-3.307\times10^{-8}$ & $1.118\times10^{-9}$ & 1.0114 \\
+9 & $-0.02016$ & $2.344\times10^{-3}$ & 1.1288 & 29 & $-6.398\times10^{-8}$ & $2.235\times10^{-9}$ & 1.0122 \\
+10 & $-0.01125$ & $1.172\times10^{-3}$ & 1.1048 & 30 & $-3.303\times10^{-8}$ & $1.118\times10^{-9}$ & 1.0114 \\
 11 & $-6.211\times10^{-3}$ & $5.859\times10^{-4}$ & 1.0868 & 31 & $-1.710\times10^{-8}$ & $5.588\times10^{-10}$ & 1.0107 \\
-12 & $-3.398\times10^{-3}$ & $2.930\times10^{-4}$ & 1.0730 & 32 & $-8.829\times10^{-9}$ & $2.794\times10^{-10}$ & 1.0100 \\
-13 & $-1.846\times10^{-3}$ & $1.465\times10^{-4}$ & 1.0622 & 33 & $-4.356\times10^{-9}$ & $1.397\times10^{-10}$ & 1.0094 \\
-14 & $-9.961\times10^{-4}$ & $7.324\times10^{-5}$ & 1.0535 & 34 & $-2.268\times10^{-9}$ & $6.985\times10^{-11}$ & 1.0088 \\
-15 & $-5.347\times10^{-4}$ & $3.662\times10^{-5}$ & 1.0466 & 35 & $-1.187\times10^{-9}$ & $3.492\times10^{-11}$ & 1.0084 \\
-16 & $-2.856\times10^{-4}$ & $1.831\times10^{-5}$ & 1.0409 & 36 & $-6.271\times10^{-10}$ & $1.746\times10^{-11}$ & 1.0079 \\
-17 & $-1.520\times10^{-4}$ & $9.155\times10^{-6}$ & 1.0361 & 37 & $-3.124\times10^{-10}$ & $8.731\times10^{-12}$ & 1.0075 \\
-18 & $-8.057\times10^{-5}$ & $4.578\times10^{-6}$ & 1.0322 & 38 & $-1.619\times10^{-10}$ & $4.366\times10^{-12}$ & 1.0071 \\
-19 & $-4.257\times10^{-5}$ & $2.289\times10^{-6}$ & 1.0288 & 39 & $-8.226\times10^{-11}$ & $2.183\times10^{-12}$ & 1.0067 \\
-20 & $-2.243\times10^{-5}$ & $1.144\times10^{-6}$ & 1.0260 & 40 & $-4.882\times10^{-11}$ & $1.091\times10^{-12}$ & 1.0064 \\
+12 & $-3.398\times10^{-3}$ & $2.930\times10^{-4}$ & 1.0730 & 32 & $-8.831\times10^{-9}$ & $2.794\times10^{-10}$ & 1.0100 \\
+13 & $-1.846\times10^{-3}$ & $1.465\times10^{-4}$ & 1.0622 & 33 & $-4.512\times10^{-9}$ & $1.397\times10^{-10}$ & 1.0094 \\
+14 & $-9.961\times10^{-4}$ & $7.324\times10^{-5}$ & 1.0535 & 34 & $-2.065\times10^{-9}$ & $6.985\times10^{-11}$ & 1.0088 \\
+15 & $-5.347\times10^{-4}$ & $3.662\times10^{-5}$ & 1.0466 & 35 & $-1.189\times10^{-9}$ & $3.492\times10^{-11}$ & 1.0084 \\
+16 & $-2.856\times10^{-4}$ & $1.831\times10^{-5}$ & 1.0409 & 36 & $-6.106\times10^{-10}$ & $1.746\times10^{-11}$ & 1.0079 \\
+17 & $-1.520\times10^{-4}$ & $9.155\times10^{-6}$ & 1.0361 & 37 & $-3.140\times10^{-10}$ & $8.731\times10^{-12}$ & 1.0075 \\
+18 & $-8.057\times10^{-5}$ & $4.578\times10^{-6}$ & 1.0322 & 38 & $-1.610\times10^{-10}$ & $4.366\times10^{-12}$ & 1.0071 \\
+19 & $-4.257\times10^{-5}$ & $2.289\times10^{-6}$ & 1.0288 & 39 & $-8.313\times10^{-11}$ & $2.183\times10^{-12}$ & 1.0067 \\
+20 & $-2.243\times10^{-5}$ & $1.144\times10^{-6}$ & 1.0260 & 40 & $-5.955\times10^{-11}$ & $1.091\times10^{-12}$ & 1.0064 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -992,7 +1006,7 @@ $T$ & leak & wrong-branch weight & $\Delta Q(T)$ & \code{ΔQ\_adiabatic} & $\Del
 200 & $5.326\times10^{-8}$ & $2.2\times10^{-21}$ & $-0.889106$ & $-0.889108$ & $1.98\times10^{-6}$ \\
 250 & $1.495\times10^{-8}$ & $1.2\times10^{-21}$ & $-0.889105$ & $-0.889108$ & $2.37\times10^{-6}$ \\
 300 & $5.493\times10^{-9}$ & $1.2\times10^{-22}$ & $-0.889103$ & $-0.889108$ & $4.97\times10^{-6}$ \\
-350 & $4.159\times10^{-9}$ & $3.0\times10^{-22}$ & $-0.889100$ & $-0.889108$ & $7.10\times10^{-6}$ \\
+350 & $4.159\times10^{-9}$ & $2.9\times10^{-22}$ & $-0.889100$ & $-0.889108$ & $7.10\times10^{-6}$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1004,18 +1018,18 @@ midpoint-rule TDVP ($dt=0.1$, more steps for larger $T$).
 
 \paragraph{Checks and full densities.}
 \begin{itemize}
-\item Initial mode: $\lVert H(0)\psi_f\rVert=1.12\times10^{-12}$, $\Delta Q(0)=4.6\times10^{-15}$,
-      $\lVert P_{\text{bulk}}\psi_f\rVert^2=1.8\times10^{-25}$.
+\item Initial mode: $\lVert H(0)\psi_f\rVert=8.2\times10^{-13}$, $\Delta Q(0)=5.9\times10^{-16}$,
+      $\lVert P_{\text{bulk}}\psi_f\rVert^2=1.1\times10^{-25}$.
 \item Fermi level for the ramp: $\epsilon_F=-0.58831$ in the window $(-0.82787,-0.34875)$; $\max|E|=7.5749$.
-\item $T=100$, TDVP bulk: overlap error $9.9\times10^{-9}$, completeness error $4.3\times10^{-9}$.
+\item $T=100$, TDVP bulk: overlap error $1.0\times10^{-8}$, completeness error $4.3\times10^{-9}$.
 \item $\max|n_{\text{bulk}}^{\text{TDVP}}-n_{\text{bulk}}^{\text{McWeeny}}| = 1.29\times10^{-3}$.
-\item Zero modes (cell 33): $T=300$: $\lVert C\psi_f(T)-\bar\psi_f(T)\rVert=9.5\times10^{-14}$,
+\item Zero modes (cell 33): $T=300$: $\lVert C\psi_f(T)-\bar\psi_f(T)\rVert=2.2\times10^{-14}$,
       $|\langle\psi_+\vert\psi_1(T)\rangle|^2=0.9999999945$, $|\langle\psi_+\vert\psi_0(T)\rangle|^2=1.2\times10^{-22}$;
-      $T=100$: $4.5\times10^{-14}$, $0.9999942664$, $3.7\times10^{-13}$. The same $T=100$ values are printed in cell 39.
+      $T=100$: $3.8\times10^{-14}$, $0.9999942664$, $3.7\times10^{-13}$. The same $T=100$ values are printed in cell 39.
       $\psi_f$ and $\bar\psi_f$ evolved separately stay charge-conjugate partners to $10^{-13}$, and the missing
       weight $1-|\langle\psi_+\vert\psi_1(T)\rangle|^2$ ($5.7\times10^{-6}$ for $T=100$, $5.5\times10^{-9}$ for $T=300$)
       is the non-adiabatic leak.
-\item Method 1 vs method 2 over the $\ell$ sweep (cell 24): $\max_\ell|\Delta Q^{(1)}-\Delta Q^{(2)}|=5.6\times10^{-16}$.
+\item Method 1 vs method 2 over the $\ell$ sweep (cell 24): $\max_\ell|\Delta Q^{(1)}-\Delta Q^{(2)}|=7.8\times10^{-16}$.
 \end{itemize}
 
 \end{document}

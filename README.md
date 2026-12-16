@@ -86,8 +86,12 @@ Other caches and large outputs (`*.jls`, other `*.npz`, `*.npy`, `*.h5`, the fig
 
 ## Running
 
-1. **Julia notebooks.** Julia 1.13. `Project.toml` and `Manifest.toml` pin the exact package versions the outputs were
-   produced with (TensorBinding 0.2.0 from the General registry, ITensors 0.9, ITensorMPS 0.3, Plots, NPZ, IJulia). From this
+1. **Julia notebooks.** Julia 1.13. `Project.toml` and `Manifest.toml` pin the exact package versions (TensorBinding 0.3.0
+   from the General registry, ITensors 0.9, ITensorMPS 0.3, Plots, NPZ, IJulia). The saved outputs of the
+   Julia notebooks were produced with TensorBinding 0.3.0, except `msh_substrate/msh_substrate_ldos_tn.ipynb` (0.2.0).
+   Long runs that the notebooks load from cache files (the T-junction
+   Z/X TDVP, the substrate candidate scan, TDVP and LDOS runs in `msh_substrate/data/`) were computed with 0.2.0; one
+   run of each kind was recomputed with 0.3.0 and agreed to the last bit (see "TensorBinding 0.3" below). From this
    directory:
    ```bash
    julia --project=. -e 'using Pkg; Pkg.instantiate()'
@@ -130,4 +134,17 @@ Other caches and large outputs (`*.jls`, other `*.npz`, `*.npy`, `*.h5`, the fig
   (trivial).
 - **Nambu basis.** The Julia/TensorBinding notebooks use (c↑, c↓, c†↑, c†↓) with MPO sites `[nambu; spin; pos₁ … pos_L]`.
   The Python/kwant notebooks use (c↑, c↓, c†↓, −c†↑). Spectra, LDOS, ΔQ and densities don't depend on the basis.
-- **TDVP.** TensorBinding's `evolve_with_tdvp_timedep` needs `reverse_step = true`; the default gives wrong dynamics.
+- **TDVP.** TensorBinding's `evolve_with_tdvp_timedep` needs `reverse_step = true` (the default since 0.3.0; the
+  notebooks pass it explicitly).
+- **TensorBinding 0.3.** Its builders default to `layout = :auto`, which in 1D puts the Nambu and spin sites after the
+  position bits. The notebooks read `H.sites` as `[nambu; spin; pos…]`, so every `get_Hamiltonian` call passes
+  `layout = :binary` (the 0.2 order). The T-junction and substrate MPOs are bitwise identical to 0.2.0, the chain MPOs
+  agree to rounding (~1e-15; 0.3 sums the builders' terms exactly). The new default `product = :densitymatrix` of the
+  KPM Chebyshev recursion moves the Kitaev gap estimate by 1.4e-4 (far below the KPM resolution) and changes the
+  `get_ldos_spatial` error of `msh_chain_tn.ipynb` from 3.4e-6–3.4e-5 to 2.0e-6–7.4e-6, at about 0.6 times the run
+  time of the 0.2 zip-up products (`product = :zipup`). McWeeny now stops at its truncation floor and warns
+  (Kitaev notebook: 1.3e-8 against tol 1e-8). ΔQ, Majorana profiles, leakages and gate results agree to their
+  printed digits; only quantities at round-off or truncation level (e.g. Kitaev ΔQ below 1e-8) change.
+  For the T-junction and substrate systems the MPOs are bitwise identical in both versions, so cached 0.2.0 runs stand:
+  recomputed with 0.3.0, the T-junction F TDVP, the substrate zero-mode benchmark (64 to 2048² sites), three substrate
+  TDVP runs (16×4, 128×2, 1024²) and the 256² subgap levels reproduced their cache files exactly, apart from wall times.
