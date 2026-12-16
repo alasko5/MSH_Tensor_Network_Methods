@@ -132,11 +132,12 @@ Run & TDVP steps & Julia time & full-basis steps & Python time & ratio\\
 \midrule
 Z gate + fusion & 44\,600 & 144.7 min & 17\,840 & 10.4 min & 13.9×\\
 X (\code{rot\_Tx = 400}) + fusion & 81\,400 & 275.4 min & 32\,560 & 19.4 min & 14.2×\\
-fusion only & 3\,800 & 14.6 min & 1\,520 & 0.9 min & 16.3×\\
-zero modes$^{*}$ & & 320 s & & 0.08 s & \\
+fusion only$^{\dagger}$ & 3\,800 & 8.1 min & 1\,520 & 0.9 min & 9.0×\\
+zero modes$^{*}$ & & 280 s & & 0.08 s & \\
 \bottomrule
 \end{tabular}\\[0.3em]
-{\small $^{*}$ Julia: DMRG of the six subgap states + refinement and localization; Python: one \code{eigh}.}
+{\small $^{*}$ Julia: DMRG of the six subgap states + refinement and localization; Python: one \code{eigh}.
+$^{\dagger}$ Recomputed with TensorBinding 0.3.0 with only its two evolutions on the machine; Z and X ran six evolutions at once (Part I, section 9).}
 \end{center}
 
 \paragraph{Scaling.} Cost per unit of simulated time (the methods use different steps): Julia $2\times$\code{bench\_step\_L}$/0.1$ (both
@@ -148,15 +149,15 @@ two dense vectors, plotted for reference). A straight-line fit of $\log(\text{co
 \toprule
 sites & $D$ & TDVP (s / unit $t$) & full basis (s / unit $t$) & \code{eigh} & MPS entries & full basis $D^2$\\
 \midrule
-144 & 576 & 1.87 & 0.10 & 0.08 s & 9\,690 & 331\,776\\
-288 & 1152 & 2.31 & 0.63 & 0.54 s & 11\,994 & 1\,327\,104\\
-576 & 2304 & 4.95 & 4.38 & 5.65 s & 14\,298 & 5\,308\,416\\
+144 & 576 & 1.43 & 0.10 & 0.08 s & 9\,690 & 331\,776\\
+288 & 1152 & 2.30 & 0.63 & 0.54 s & 11\,994 & 1\,327\,104\\
+576 & 2304 & 4.46 & 4.38 & 5.65 s & 14\,298 & 5\,308\,416\\
 \bottomrule
 \end{tabular}
 \end{center}
 
-Local power laws, cost $\propto$ sites$^p$: TDVP $p = 0.70$, full-basis evolution $p = 2.74$. At 576 sites the two costs per unit time are
-nearly equal (4.95 vs 4.38 s); the dotted extrapolation in the figure is the fitted power law.
+Local power laws, cost $\propto$ sites$^p$: TDVP $p = 0.82$, full-basis evolution $p = 2.74$. At 576 sites the two costs per unit time are
+nearly equal (4.46 vs 4.38 s); the dotted extrapolation in the figure is the fitted power law.
 
 \begin{figure}[H]
 \centering

@@ -19,7 +19,7 @@ caveats). Nothing else.
   change the working tree (no checkout, switch, stash, reset, commit, pull). The branch `mpo-cutoff-fix` has uncommitted work.
 - **Julia:** do not add packages to the repository's environment (`~/MSH_Tensor_Network_Methods/Project.toml`) or to the default
   `~/.julia/environments/v1.13`. Make a separate environment in `gpu_bench/jlenv/` (`] activate gpu_bench/jlenv`, then add
-  `TensorBinding` 0.2.0, `ITensors` 0.9.32, `ITensorMPS` 0.3.44 (the versions of the repo's `Manifest.toml`), `CUDA`, `NPZ`,
+  `TensorBinding` 0.3.0 (0.2.0 when the benchmark was run), `ITensors` 0.9.32, `ITensorMPS` 0.3.44 (the versions of the repo's `Manifest.toml`), `CUDA`, `NPZ`,
   `Serialization`; `substrate_model.jl` also needs the packages it `using`s — read its first lines).
   Never run `Pkg.gc()` or `Pkg.update()` on the shared depot `~/.julia`. Julia binary:
   `~/.julia/juliaup/julia-1.13.2+0.x64.linux.gnu/bin/julia`.

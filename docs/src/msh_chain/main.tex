@@ -24,7 +24,7 @@
 \toprule
 Notebook & Content\\
 \midrule
-\nb{msh\_chain\_tn.ipynb} & Julia, TensorBinding.jl / ITensors: MPO, KPM, DMRG, TDVP\\
+\nb{msh\_chain\_tn.ipynb} & Julia, TensorBinding 0.3.0 / ITensors: MPO, KPM, DMRG, TDVP\\
 \nb{msh\_chain\_python\_ed.ipynb} & Python / NumPy: dense BdG exact diagonalization\\
 \nb{msh\_chain\_compare.ipynb} & Python: row-by-row comparison of the two result files\\
 \bottomrule
@@ -33,7 +33,7 @@ Notebook & Content\\
 
 Repository: \nb{MSH\_Tensor\_Network\_Methods}\par
 \vfill
-{\large 2026-10-29\par}
+{\large 2026-12-16\par}
 \end{titlepage}
 
 \tableofcontents
@@ -231,8 +231,8 @@ Used by the validation cell, \code{exact\_pair\_charge} and \code{dense\_H}. The
 \toprule
 Texture & $\|H-H_{\rm ref}\|$ & PH error & $\chi$ & $|E|_1$ & $|E|_3$\\
 \midrule
-all $f=0$ (FM $\hat z$) & 3.3e-12 & 0 & 5 & 1.31e-14 & 0.255\\
-all $f=1$ (AFM $\pm\hat y$) & 1.9e-12 & 0 & 6 & 1.38 & 1.378\\
+all $f=0$ (FM $\hat z$) & 1.8e-12 & 0 & 5 & 6.25e-15 & 0.255\\
+all $f=1$ (AFM $\pm\hat y$) & 1.8e-12 & 0 & 6 & 1.38 & 1.378\\
 $f=0$ on middle half, 1 outside & 1.4e-12 & 0 & 8 & 3.32e-08 & 0.259\\
 \bottomrule
 \end{tabular}
@@ -302,7 +302,7 @@ For $N=64$: with $\ell_{\rm final}=4$, $n_{\rm rot}=30$ and $T=390$; with $\ell_
 
 \paragraph{\code{ldos\_ramp}, \code{ldos\_snapshots}.} \code{ldos\_ramp = SpinRamp(N=64, ℓ\_final=0)} rotates every site, so the chain goes from fully topological ($t=0$) to fully trivial ($t=T=410$). \code{ldos\_snapshots} is a list of four (label, $f$) pairs at $t=0,\,T/3,\,2T/3,\,T$; the inner helper \code{walls(t)} formats the wall positions. The printed labels are: $t=0$ fully topological; $t=137$, walls at $n\approx9,54$; $t=273$, walls at $n\approx22,41$; $t=410$ fully trivial. Used in §6, §7a and the save cell.
 
-\paragraph{LDOS plot cell.} For each snapshot the cell calls \code{ldos}, prints $\max|A_h(\omega)-A_p(-\omega)|$ (6.4e-13, 2.2e-12, 2.0e-12, 1.8e-12), and plots three rows: particle LDOS, particle + hole LDOS, and the $\omega=0$ cut. The local helper \code{cmax(A)} sets the colour scale to the 99.5th percentile. The figure is saved as \nb{msh\_chain\_ldos.png} (Fig.~\ref{fig:tn-ldos}).
+\paragraph{LDOS plot cell.} For each snapshot the cell calls \code{ldos}, prints $\max|A_h(\omega)-A_p(-\omega)|$ (5.3e-13, 2.2e-12, 2.3e-12, 1.7e-12), and plots three rows: particle LDOS, particle + hole LDOS, and the $\omega=0$ cut. The local helper \code{cmax(A)} sets the colour scale to the 99.5th percentile. The figure is saved as \nb{msh\_chain\_ldos.png} (Fig.~\ref{fig:tn-ldos}).
 
 \begin{figure}[htbp]
 \centering
@@ -325,7 +325,7 @@ Wrap the `msh_chain` BdG MPO as a TBHamiltonian for TensorBinding's KPM routines
 `scale` is the KPM half-bandwidth; by default a safe analytic bound on ‖H_BdG‖.
 """
 \end{Verbatim}
-\code{get\_ldos\_spatial} takes a \code{TBHamiltonian}, not a bare MPO. \code{msh\_tb} builds the chain with \code{msh\_chain} and wraps it with \code{spin\_s}, \code{nambu\_s}, \code{aux\_side = :pre}, \code{center = 0} and \code{geometry = i -> Float64[i]}. The package's sector projections expect the site order \code{[nambu; spin; pos...]}, which \code{msh\_chain} produces. The default scale is $1.05\times$ the bound
+\code{get\_ldos\_spatial} takes a \code{TBHamiltonian}, not a bare MPO. \code{msh\_tb} builds the chain with \code{msh\_chain} and wraps it with the constructor keywords \code{spin\_s}, \code{nambu\_s} (which set TensorBinding~0.3's auxiliary register; the fields \code{H.spin\_s}, \code{H.nambu\_s} are deprecated there, and the notebook reads the spin site with \code{TB.aux\_index(H, :spin)}), \code{aux\_side = :pre}, \code{center = 0} and \code{geometry = i -> Float64[i]}. The package's sector projections expect the site order \code{[nambu; spin; pos...]}, which \code{msh\_chain} produces. The default scale is $1.05\times$ the bound
 \[
 \|H_{\rm BdG}\|\le|\mu|+|J|+2\sqrt{t^2+\alpha^2}+|\Delta|,
 \]
@@ -366,7 +366,7 @@ A_tb = TB.get_ldos_spatial(H, Ncheb, ω; nambu_proj=true, spin_proj=true,
                            maxdim=512, cutoff=1e-12) .* (π / H.scale)
 A_ex = (kpm_exact(H, Ncheb, ω; proj_nambu=1) .+ kpm_exact(H, Ncheb, ω; proj_nambu=2)) .* (π / H.scale)
 \end{Verbatim}
-with $N_{\rm cheb}=1024$; \code{proj\_nambu} is omitted in \code{get\_ldos\_spatial}, so both Nambu sectors are summed. Printed $\max|A_{\rm TB}-A_{\rm exact}|$: 5.3e-06, 3.8e-06, 3.6e-06, 3.4e-05. The Jackson broadening is roughly Gaussian with width $\approx0.058$, while §6 uses a Lorentzian with $\eta=0.03$, so peak positions agree with §6 but peak heights do not (Fig.~\ref{fig:tn-kpm}).
+with $N_{\rm cheb}=1024$; \code{proj\_nambu} is omitted in \code{get\_ldos\_spatial}, so both Nambu sectors are summed. Printed $\max|A_{\rm TB}-A_{\rm exact}|$: 7.4e-06, 6.5e-06, 2.0e-06, 4.5e-06. TensorBinding 0.3 truncates the MPO products of the recursion in the true metric (\code{product = :densitymatrix}, the default); TensorBinding 0.2.0 (zip-up products) gave 5.3e-06, 3.8e-06, 3.6e-06, 3.4e-05. The zip-up recursion (\code{product = :zipup}) is also about 1.7 times slower (315~s against 181~s for the $t=0$ snapshot, both under 0.3.0). The Jackson broadening is roughly Gaussian with width $\approx0.058$, while §6 uses a Lorentzian with $\eta=0.03$, so peak positions agree with §6 but peak heights do not (Fig.~\ref{fig:tn-kpm}).
 
 \begin{figure}[H]
 \centering
@@ -390,7 +390,7 @@ Differences from the spinless Kitaev notebook: the position qubits are \code{sit
 \paragraph{Numerical settings that matter} (each found by comparison with exact diagonalization):
 \begin{itemize}
 \item $K$'s spectrum spans about $10^{-4}$ to 230 ($\|H\|\approx15$ against a gap of 0.26). ITensor's default local Krylov dimension (3) stalls at $\|H\psi\|\approx0.2$; \code{eigsolve\_krylovdim = 20} converges in about a second.
-\item \code{TB.build\_K} needs \code{cutoff\_K} $\le10^{-14}$. The package default ($10^{-8}$) truncates part of the $\eta^2$ term.
+\item \code{TB.build\_K} needs \code{cutoff\_K} $\le10^{-14}$, passed explicitly. TensorBinding 0.2's default ($10^{-8}=\eta^4$) truncated part of the $\eta^2$ term; 0.3's default, $\min(10^{-8},10^{-4}\eta^4,0.1r^2/D^2)$, keeps it.
 \item DMRG on $K$ leaves a bulk admixture of amplitude $\sim10^{-7}$–$10^{-6}$. This does not matter for energies or profiles but does matter for $\Delta Q$ when the pair splitting is tiny; \code{refine\_subspace} removes it (§9).
 \end{itemize}
 
@@ -473,22 +473,22 @@ Two textures on 64 sites: all spins along $\hat z$, and a topological middle hal
 \toprule
  & $f=0$ (ends) & domain (walls)\\
 \midrule
-zero-mode $\|H\psi\|$ (both states) & 5.62e-8 & 6.35e-7\\
+zero-mode $\|H\psi\|$ (both states) & 5.63e-8 & 6.35e-7\\
 gap-check $\|H\psi\|$ & 0.255 & 0.259\\
 centres $\langle x\rangle$ (0-indexed) & 1.41, 61.59 & 16.55, 46.45\\
-$\|C\gamma_i-\gamma_i\|$ & 0, 5.7e-15 & 5.1e-10, 5.2e-10\\
-$\max|\langle\gamma_i|\gamma_j\rangle-\delta_{ij}|$ & 1.1e-15 & 1.6e-15\\
-$\max|\mathrm{Re}\,H_{ij}|$ & 2.0e-24 & 5.3e-17\\
+$\|C\gamma_i-\gamma_i\|$ & 7.1e-16, 1.2e-14 & 1.8e-10, 2.0e-10\\
+$\max|\langle\gamma_i|\gamma_j\rangle-\delta_{ij}|$ & 6.7e-16 & 5.6e-16\\
+$\max|\mathrm{Re}\,H_{ij}|$ & 1.4e-23 & 1.9e-17\\
 normalization $\sum|\gamma_1|^2,\sum|\gamma_2|^2,\sum(|u|^2+|v|^2)$ & 1, 1, 1 (12 digits) & 1, 1, 1\\
-$E_f=\langle\psi_f|H|\psi_f\rangle$ & 1.375e-14 & 3.319e-08\\
-$|\langle\psi_f|\bar\psi_f\rangle|$ & 2.4e-14 & 3.6e-12\\
-exact $E_f$ & 1.668e-14 & 3.319e-08\\
+$E_f=\langle\psi_f|H|\psi_f\rangle$ & 6.381e-15 & 3.319e-08\\
+$|\langle\psi_f|\bar\psi_f\rangle|$ & 7.8e-16 & 1.0e-13\\
+exact $E_f$ & 1.833e-14 & 3.319e-08\\
 weight in exact pair ($\gamma_1,\gamma_2,\psi_f$) & 1.000000000000 & 1.000000000000\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The $\|H\psi\|$ of the DMRG states (5.62e-8, 6.35e-7) is much larger than $E_f$; the notebook attributes this to the bulk admixture, which inflates $\|H\psi\|$ while $\langle\psi_f|H|\psi_f\rangle$ is only second order in it (§9).
+The $\|H\psi\|$ of the DMRG states (5.63e-8, 6.35e-7) is much larger than $E_f$; the notebook attributes this to the bulk admixture, which inflates $\|H\psi\|$ while $\langle\psi_f|H|\psi_f\rangle$ is only second order in it (§9).
 
 \begin{figure}[H]
 \centering
@@ -598,7 +598,7 @@ A callable struct: \code{R(t; cutoff=1e-14)} returns the BdG MPO $H(t)=H_{\rm st
 
 Helpers: \code{f\_at(R, t)} returns \code{n -> f\_nt(R.p, n, t)}; \code{dense\_H(R, t)} is the dense reference \code{reference(R.L, f\_at(R, t); J, φ, model\_kw...)}.
 
-\emph{Check.} For $L=6$, $\ell_{\rm final}=4$, $T=390$: $\|H_{\rm MPO}-H_{\rm dense}\|=$ 1.2e-12, 4.9e-12, 3.4e-12, 1.3e-12 at $t=0,130,260,390$, with MPO bond dimensions 5, 12, 12, 10. The printed profile at $t=150$ shows fully rotated sites near the ends, a wall about 10 sites wide, and unrotated sites in the middle.
+\emph{Check.} For $L=6$, $\ell_{\rm final}=4$, $T=390$: $\|H_{\rm MPO}-H_{\rm dense}\|=$ 1.5e-12, 9.1e-12, 4.1e-12, 1.4e-12 at $t=0,130,260,390$, with MPO bond dimensions 5, 12, 12, 10. The printed profile at $t=150$ shows fully rotated sites near the ends, a wall about 10 sites wide, and unrotated sites in the middle.
 \end{function}
 
 \begin{function}{final\_branches(H, sites; refine\_σ=1e-3)}
@@ -609,8 +609,9 @@ Instantaneous $\pm E$ doublet of an MPO Hamiltonian: \code{zero\_mode\_subspace}
 \begin{Verbatim}
 1. ψ_f(0) from the t = 0 Hamiltonian (zero-mode pair + one refinement step, localization,
    Cγ = γ, pairing).
-2. TDVP with H frozen at the midpoint of each step.  reverse_step = true is required: the package
-   default (false) skips TDVP's backward sub-steps and gives wrong dynamics.
+2. TDVP with H frozen at the midpoint of each step.  reverse_step = true is required: without it
+   TDVP skips its backward sub-steps and gives wrong dynamics (the default since TensorBinding 0.3;
+   0.2's default was false).
 3. At t = T: overlaps with the instantaneous ±E doublet → leakage 1 − p₊ − p₋.
 Returns ΔQ(t) and `nsnap + 1` snapshots of ψ_f.
 \end{Verbatim}
@@ -650,7 +651,7 @@ adiabatic $\Delta Q(T)$ & +0.519062 & —\\
 max bond dimension & 16 & —\\
 run time & 177 s & 49 s\\
 \midrule
-$\max_t|\Delta Q_{\rm MPS}-\Delta Q_{\rm exact}|$ & \multicolumn{2}{c}{4.1e-07}\\
+$\max_t|\Delta Q_{\rm MPS}-\Delta Q_{\rm exact}|$ & \multicolumn{2}{c}{4.2e-07}\\
 $\max_{x,t}|\delta n_{\rm MPS}-\delta n_{\rm exact}|$ & \multicolumn{2}{c}{2.6e-07}\\
 \bottomrule
 \end{tabular}
@@ -1026,13 +1027,13 @@ source of that method, at the size it would have in an acceptable but unconverge
 \toprule
 Row & Tol. & Error source and scale & This run\\
 \midrule
-\code{get\_ldos\_spatial} & $10^{-4}$ & MPO Chebyshev recursion truncated at each of 1024 steps (\code{maxdim = 512}, \code{cutoff = 1e-12}); grows with the entanglement of $H$ (largest at $t=T$). $10^{-4}\approx2\times10^{-5}$ of the LDOS peak ($\approx4.9$). & $3.4\times10^{-6}$--$3.4\times10^{-5}$\\
-Majorana centres & $10^{-4}$ & $\langle x\rangle$ is linear in the DMRG weight error $\varepsilon$ with lever arm up to 64 sites; $10^{-4}$ site $\leftrightarrow\varepsilon\sim10^{-6}$. & $2\times10^{-9}$, $1.3\times10^{-8}$\\
-$|\gamma|^2$ profiles & $10^{-6}$ & DMRG on $K$ leaves a bulk admixture of amplitude $10^{-7}$--$10^{-6}$ (§8); weights err at most by that order. & $3\times10^{-10}$, $4\times10^{-9}$\\
-$E_f$ & $10^{-9}$ & Quadratic in the state error ($\lesssim10^{-12}$ for a $10^{-6}$ error); the dense tolerance. & $2\times10^{-15}$, $3.5\times10^{-15}$\\
-MPS $\Delta Q(\ell)$ & $10^{-6}$ & Linear in the bulk admixture; DMRG without refinement is off by up to $1.5\times10^{-6}$, so this asks for the refined accuracy. & $2.3\times10^{-8}$\\
-TDVP $\Delta Q$, $\delta n$ & $10^{-4}$ & Same midpoint propagator on both sides, so the time-step error cancels; remaining TDVP projection/Krylov error (tol $10^{-12}$, 3900 steps, \code{maxdim = 64}) and the DMRG error of $\psi_f(0)$, against $|\Delta Q|\le0.52$, $|\delta n|\le0.15$. & $4.1\times10^{-7}$, $2.6\times10^{-7}$\\
-TDVP leakage & $10^{-6}$ & The leakage is $2.1\times10^{-4}$; this asks for it to better than 0.5\,\%. & $2.9\times10^{-9}$\\
+\code{get\_ldos\_spatial} & $10^{-4}$ & MPO Chebyshev recursion truncated at each of 1024 steps (\code{maxdim = 512}, \code{cutoff = 1e-12}); grows with the entanglement of $H$ (largest at $t=T$). $10^{-4}\approx2\times10^{-5}$ of the LDOS peak ($\approx4.9$). & $2.0\times10^{-6}$--$7.4\times10^{-6}$\\
+Majorana centres & $10^{-4}$ & $\langle x\rangle$ is linear in the DMRG weight error $\varepsilon$ with lever arm up to 64 sites; $10^{-4}$ site $\leftrightarrow\varepsilon\sim10^{-6}$. & $6\times10^{-9}$, $1.3\times10^{-8}$\\
+$|\gamma|^2$ profiles & $10^{-6}$ & DMRG on $K$ leaves a bulk admixture of amplitude $10^{-7}$--$10^{-6}$ (§8); weights err at most by that order. & $1.1\times10^{-9}$, $4\times10^{-9}$\\
+$E_f$ & $10^{-9}$ & Quadratic in the state error ($\lesssim10^{-12}$ for a $10^{-6}$ error); the dense tolerance. & $5\times10^{-15}$, $9\times10^{-15}$\\
+MPS $\Delta Q(\ell)$ & $10^{-6}$ & Linear in the bulk admixture; DMRG without refinement is off by up to $1.5\times10^{-6}$, so this asks for the refined accuracy. & $1.7\times10^{-8}$\\
+TDVP $\Delta Q$, $\delta n$ & $10^{-4}$ & Same midpoint propagator on both sides, so the time-step error cancels; remaining TDVP projection/Krylov error (tol $10^{-12}$, 3900 steps, \code{maxdim = 64}) and the DMRG error of $\psi_f(0)$, against $|\Delta Q|\le0.52$, $|\delta n|\le0.15$. & $4.2\times10^{-7}$, $2.6\times10^{-7}$\\
+TDVP leakage & $10^{-6}$ & The leakage is $2.1\times10^{-4}$; this asks for it to better than 0.5\,\%. & $3.8\times10^{-9}$\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1051,8 +1052,8 @@ The summary cell also prints the row closest to its tolerance in each class.
 \section{Results}
 
 All 32 comparisons are within tolerance (printed: ``32 of 32 comparisons within tolerance''). Closest to tolerance: among the dense rows the
-Lorentzian LDOS at $t=2T/3$ ($1.2\times10^{-11}$, $1.2\times10^{-2}$ of its tolerance), among the tensor-network rows \code{get\_ldos\_spatial} at
-$t=T$ ($3.4\times10^{-5}$, $0.34$ of its tolerance).
+Lorentzian LDOS at $t=2T/3$ ($2.3\times10^{-10}$, $0.23$ of its tolerance), among the tensor-network rows \code{get\_ldos\_spatial} at
+$t=0$ ($7.4\times10^{-6}$, $0.074$ of its tolerance).
 
 \begin{longtable}{>{\raggedright}p{7.6cm}lll}
 \caption{Comparison rows as printed by \nb{msh\_chain\_compare.ipynb}: $d=\max|\text{Julia}-\text{Python}|$.}\\
@@ -1066,45 +1067,45 @@ Row & Class & $d$ & tol \\
 \endhead
 \bottomrule
 \endfoot
-f sweep $|E|_1,|E|_3$ & dense & 2.8e-14 & 1e-09\\
-Lorentzian LDOS particle, hole: $t=0$ & dense & 8.7e-13 & 1e-09\\
-Lorentzian LDOS particle, hole: $t=T/3$ & dense & 7.5e-12 & 1e-09\\
-Lorentzian LDOS particle, hole: $t=2T/3$ & dense & 1.2e-11 & 1e-09\\
-Lorentzian LDOS particle, hole: $t=T$ & dense & 3.8e-12 & 1e-09\\
+f sweep $|E|_1,|E|_3$ & dense & 2.9e-14 & 1e-09\\
+Lorentzian LDOS particle, hole: $t=0$ & dense & 5.9e-13 & 1e-09\\
+Lorentzian LDOS particle, hole: $t=T/3$ & dense & 1.1e-11 & 1e-09\\
+Lorentzian LDOS particle, hole: $t=2T/3$ & dense & 2.3e-10 & 1e-09\\
+Lorentzian LDOS particle, hole: $t=T$ & dense & 1.7e-12 & 1e-09\\
 \midrule
-kpm\_exact (Julia) vs Python, p+h: $t=0$ & dense & 3.8e-13 & 1e-09\\
-kpm\_exact (Julia) vs Python, p+h: $t=T/3$ & dense & 3.4e-12 & 1e-09\\
-kpm\_exact (Julia) vs Python, p+h: $t=2T/3$ & dense & 9.0e-12 & 1e-09\\
-kpm\_exact (Julia) vs Python, p+h: $t=T$ & dense & 1.8e-12 & 1e-09\\
-get\_ldos\_spatial, $N_{\rm cheb}=1024$, p+h: $t=0$ & tn & 5.3e-06 & 1e-04\\
-get\_ldos\_spatial, $N_{\rm cheb}=1024$, p+h: $t=T/3$ & tn & 3.8e-06 & 1e-04\\
-get\_ldos\_spatial, $N_{\rm cheb}=1024$, p+h: $t=2T/3$ & tn & 3.6e-06 & 1e-04\\
-get\_ldos\_spatial, $N_{\rm cheb}=1024$, p+h: $t=T$ & tn & 3.4e-05 & 1e-04\\
+kpm\_exact (Julia) vs Python, p+h: $t=0$ & dense & 3.0e-13 & 1e-09\\
+kpm\_exact (Julia) vs Python, p+h: $t=T/3$ & dense & 5.4e-12 & 1e-09\\
+kpm\_exact (Julia) vs Python, p+h: $t=2T/3$ & dense & 1.8e-10 & 1e-09\\
+kpm\_exact (Julia) vs Python, p+h: $t=T$ & dense & 1.1e-12 & 1e-09\\
+get\_ldos\_spatial, $N_{\rm cheb}=1024$, p+h: $t=0$ & tn & 7.4e-06 & 1e-04\\
+get\_ldos\_spatial, $N_{\rm cheb}=1024$, p+h: $t=T/3$ & tn & 6.5e-06 & 1e-04\\
+get\_ldos\_spatial, $N_{\rm cheb}=1024$, p+h: $t=2T/3$ & tn & 2.0e-06 & 1e-04\\
+get\_ldos\_spatial, $N_{\rm cheb}=1024$, p+h: $t=T$ & tn & 4.5e-06 & 1e-04\\
 \midrule
-Majorana centres: $f=0$ & tn & 2.0e-09 & 1e-04\\
-$|\gamma_1|^2,|\gamma_2|^2$ profiles: $f=0$ & tn & 3.3e-10 & 1e-06\\
-$E_f$: $f=0$ & tn & 2.0e-15 & 1e-09\\
+Majorana centres: $f=0$ & tn & 6.4e-09 & 1e-04\\
+$|\gamma_1|^2,|\gamma_2|^2$ profiles: $f=0$ & tn & 1.1e-09 & 1e-06\\
+$E_f$: $f=0$ & tn & 5.4e-15 & 1e-09\\
 Majorana centres: domain & tn & 1.3e-08 & 1e-04\\
-$|\gamma_1|^2,|\gamma_2|^2$ profiles: domain & tn & 3.7e-09 & 1e-06\\
-$E_f$: domain & tn & 3.5e-15 & 1e-09\\
+$|\gamma_1|^2,|\gamma_2|^2$ profiles: domain & tn & 4.1e-09 & 1e-06\\
+$E_f$: domain & tn & 9.3e-15 & 1e-09\\
 \midrule
 exact $\Delta Q(\ell)$: Julia vs Python single mode & dense & 2.4e-14 & 1e-09\\
 exact $\Delta Q(\ell)$: Julia vs Python many-body (masks) & dense & 2.7e-14 & 1e-09\\
 $-\partial E_f/\partial\mu$ (finite difference) & dense & 4.7e-11 & 1e-08\\
 $E_f(\ell)$ & dense & 1.1e-14 & 1e-09\\
 exact $\delta n(x)$ for every $\ell$ & dense & 7.1e-15 & 1e-09\\
-MPS $\Delta Q(\ell)$ & tn & 2.3e-08 & 1e-06\\
+MPS $\Delta Q(\ell)$ & tn & 1.7e-08 & 1e-06\\
 \midrule
 exact $\Delta Q(t)$ & dense & 3.7e-14 & 1e-09\\
 exact $\delta n(x,t)$ & dense & 2.0e-14 & 1e-09\\
 exact leakage & dense & 1.0e-14 & 1e-09\\
 adiabatic $\Delta Q$ at $t=T$ & dense & 1.3e-14 & 1e-09\\
-MPS / TDVP $\Delta Q(t)$ & tn & 4.1e-07 & 1e-04\\
+MPS / TDVP $\Delta Q(t)$ & tn & 4.2e-07 & 1e-04\\
 MPS / TDVP $\delta n(x,t)$ & tn & 2.6e-07 & 1e-04\\
-MPS / TDVP leakage & tn & 2.9e-09 & 1e-06\\
+MPS / TDVP leakage & tn & 3.8e-09 & 1e-06\\
 \end{longtable}
 
-The dense rows agree at $10^{-15}$–$10^{-11}$; the largest dense difference is the finite-difference $-\partial E_f/\partial\mu$ ($4.7\times10^{-11}$). The tensor-network rows sit two orders of magnitude or more below their tolerances, except \code{get\_ldos\_spatial} at $t=T$ ($3.4\times10^{-5}$ against $10^{-4}$).
+The dense rows agree at $10^{-15}$–$10^{-10}$; the largest dense differences are the Lorentzian and exact KPM LDOS at $t=2T/3$ ($2.3\times10^{-10}$ and $1.8\times10^{-10}$, against peaks of about 5), where Julia's dense matrix, read off the MPO, carries round-off of $\sim10^{-12}$ that changed with the 0.3 builders (0.2.0: $1.2\times10^{-11}$ and $9.0\times10^{-12}$); a change $\delta H$ moves a Lorentzian LDOS of width $\eta=0.03$ by at most $\sim\|\delta H\|/\eta^2\approx10^{-9}$. The tensor-network rows sit more than an order of magnitude below their tolerances (\code{get\_ldos\_spatial} at most $7.4\times10^{-6}$ against $10^{-4}$).
 
 \begin{figure}[H]
 \centering
@@ -1125,19 +1126,20 @@ The dense rows agree at $10^{-15}$–$10^{-11}$; the largest dense difference is
 \end{figure}
 
 %======================================================================
-\section{TensorBinding routines used (from the v0.2.0 source)}
+\section{TensorBinding routines used (from the v0.3.0 source)}
 \label{sec:tb}
 The notebooks call several TensorBinding routines whose code they do not show. Their behaviour, read from the installed package source
-(TensorBinding 0.2.0), is:
+(TensorBinding 0.3.0; unchanged from 0.2.0 except where noted), is:
 \begin{description}
-\item[\code{build\_K(H, sites, ω, η; maxdim\_K=200, cutoff\_K=1e-8)}] (\code{solvers/DMRG.jl}) returns $K=(H-\omega)^2+\eta^2$: the MPO sum
+\item[\code{build\_K(H, sites, ω, η; maxdim\_K=200, cutoff\_K=nothing)}] (\code{solvers/DMRG.jl}) returns $K=(H-\omega)^2+\eta^2$: the MPO sum
   $H-\omega\mathbb 1$ (cutoff \code{cutoff\_K}), its square by \code{apply} (cutoff \code{cutoff\_K}, bond dimension \code{maxdim\_K}), and the sum
-  with $\eta^2\mathbb 1$, again truncated at \code{cutoff\_K}. That last truncation is why the default $10^{-8}$ drops part of the $\eta^2$ term and
-  the notebook passes $10^{-14}$ (§8).
+  with $\eta^2\mathbb 1$, again truncated at \code{cutoff\_K}. That last truncation is why 0.2's fixed default $10^{-8}$ dropped part of the
+  $\eta^2$ term. Since 0.3, \code{cutoff\_K = nothing} means $\min(10^{-8}, 10^{-4}\eta^4, 0.1r^2/D^2)$ ($D$ the dimension of the site space,
+  $r=\min(1,\|H\|^2/\|H-\omega\|^2)$), with a warning for an explicit value $\ge\eta^4$; the notebook passes $10^{-14}$ (§8).
 \item[\code{shift\_pair\_mpos(sites, q; cyclic=false)}] (\code{core/Utils.jl}) returns $(K,K^\dagger)$ with $K$ the binary adder
   $|n\rangle\to|n+q\rangle$ on the position qubits (first site most significant), a carry MPO of bond dimension 2. With \code{cyclic = false} the states
   with $n+q\ge2^L$ are mapped to zero, so no bond joins the chain ends; this is the open-boundary Rashba term of \code{msh\_chain} (§3).
-\item[\code{prepend\_spin}, \code{prepend\_nambu}] (\code{core/AuxDOF.jl}, \code{core/Utils.jl}) both call \code{prepend\_op(H, s, op)}: a new
+\item[\code{prepend\_spin}, \code{prepend\_nambu}] (\code{core/AuxDOF.jl}) both call \code{prepend\_op(H, s, op)}: a new
   first site $s$ carrying the $2\times2$ matrix \code{op}, joined to the first tensor of $H$ by a bond of dimension 1, i.e.\ the MPO of
   $\mathrm{op}\otimes H$. Symbols are looked up in fixed tables (spin: \code{:iSy} $=i\sigma_y$, \code{:Sx}
   $=\sigma_x/2$, \dots; Nambu: \code{:Pp} $=|p\rangle\langle p|$, \code{:Ph} $=|h\rangle\langle h|$, \code{:tp} $=|p\rangle\langle h|$, \code{:tm} $=|h\rangle\langle p|$); a matrix is
@@ -1147,13 +1149,14 @@ The notebooks call several TensorBinding routines whose code they do not show. T
   zero for $|\tilde\omega|\ge1$.
 \item[\code{get\_ldos\_spatial(H, Ncheb, ω; mode=:mpo, …)}] (\code{solvers/kpm/ldos.jl}) runs the Chebyshev recursion
   $T_{n+1}=2\tilde HT_n-T_{n-1}$ on MPOs, $\tilde H=(H-\text{center})/\text{scale}$, keeping three MPOs at a time and truncating each step at
-  \code{maxdim}/\code{cutoff}. \code{msh\_tb} sets \code{scale} and \code{center}, so no DMRG estimate of the bounds is run. At each order $T_n$ is
+  \code{maxdim}/\code{cutoff}. The keyword \code{product} (new in 0.3) selects the MPO product: \code{:densitymatrix} (the default) truncates
+  in the true metric, \code{:zipup} is the 0.2 step. \code{msh\_tb} sets \code{scale} and \code{center}, so no DMRG estimate of the bounds is run. At each order $T_n$ is
   projected on the selected Nambu and spin sectors (with the selectors at \code{nothing}, all sectors are summed) and its diagonal is read at every
-  position with position-basis MPS, giving the moments $\mu_n(x)$; the LDOS is $A=W^T\mu/(\pi^2N\sqrt{1-\tilde\omega^2})$ in package units.
-  \code{kpm\_exact} applies exactly this formula to the exact eigenpairs, and the two agree to $3.4\times10^{-5}$ (compare notebook).
+  position (since 0.3 the diagonal is first extracted as an MPS and truncated at the term-sum cutoff of the site space), giving the moments $\mu_n(x)$; the LDOS is $A=W^T\mu/(\pi^2N\sqrt{1-\tilde\omega^2})$ in package units.
+  \code{kpm\_exact} applies exactly this formula to the exact eigenpairs, and the two agree to $7.4\times10^{-6}$ (compare notebook).
 \item[\code{evolve\_with\_tdvp\_timedep(Hoft, ψ0, nsteps, dt; …)}] (\code{solvers/Timeev.jl}) for step $k$ evaluates $H$ once at
   $t_{\rm mid}=(k-1)dt+dt/2$ and makes one \code{ITensorMPS.tdvp} call with $-iH(t_{\rm mid})$ over $dt$ (two-site, \code{maxdim}, \code{cutoff},
-  normalization after each step, \code{reverse\_step}, Krylov exponentiation with \code{tol}, \code{krylovdim}). It returns all $n_{\rm steps}+1$
+  normalization after each step, \code{reverse\_step} (default \code{true} since 0.3), Krylov exponentiation with \code{tol}, \code{krylovdim}). It returns all $n_{\rm steps}+1$
   states. This is the ``midpoint rule'' of the \code{run\_spin\_ramp} docstring; \code{run\_spin\_ramp\_exact} uses the same frozen-midpoint
   propagator with the dense matrix exponential, which is why the time-step error cancels in the comparison.
 \end{description}
