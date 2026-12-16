@@ -2,7 +2,7 @@
 
 julia_version = "1.13.2"
 manifest_format = "2.1"
-project_hash = "aeb5c8368d6a6a3200c0310cb5e2560bda8da130"
+project_hash = "cbdb8673bc9b2482fd09e587d74df43362a3a509"
 
 [[deps.AbstractFFTs]]
 deps = ["LinearAlgebra"]
@@ -1310,10 +1310,10 @@ version = "1.10.0"
 
 [[deps.TensorBinding]]
 deps = ["FFTW", "ITensorMPS", "ITensors", "LinearAlgebra", "NDTensors", "Quantics", "QuanticsGrids", "QuanticsTCI", "Random", "TensorCrossInterpolation"]
-git-tree-sha1 = "c22358d9cfeee72ef97f1bf040dc92720b38c69b"
+git-tree-sha1 = "d8fc9d9578ed2417da6b238cdac6aac475e9e42b"
 registries = "General"
 uuid = "3b6805fc-d418-45a2-b1ea-024139a4a543"
-version = "0.2.0"
+version = "0.3.0"
 
 [[deps.TensorCrossInterpolation]]
 deps = ["BitIntegers", "EllipsisNotation", "LinearAlgebra", "QuadGK", "Random"]

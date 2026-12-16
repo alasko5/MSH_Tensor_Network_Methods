@@ -86,8 +86,9 @@ Other caches and large outputs (`*.jls`, other `*.npz`, `*.npy`, `*.h5`, the fig
 
 ## Running
 
-1. **Julia notebooks.** Julia 1.13. `Project.toml` and `Manifest.toml` pin the exact package versions the outputs were
-   produced with (TensorBinding 0.2.0 from the General registry, ITensors 0.9, ITensorMPS 0.3, Plots, NPZ, IJulia). From this
+1. **Julia notebooks.** Julia 1.13. `Project.toml` and `Manifest.toml` pin the exact package versions (TensorBinding 0.3.0
+   from the General registry, ITensors 0.9, ITensorMPS 0.3, Plots, NPZ, IJulia). The saved outputs were produced with
+   TensorBinding 0.2.0; 0.3.0 reproduces them (see "TensorBinding 0.3" below). From this
    directory:
    ```bash
    julia --project=. -e 'using Pkg; Pkg.instantiate()'
@@ -130,4 +131,12 @@ Other caches and large outputs (`*.jls`, other `*.npz`, `*.npy`, `*.h5`, the fig
   (trivial).
 - **Nambu basis.** The Julia/TensorBinding notebooks use (c↑, c↓, c†↑, c†↓) with MPO sites `[nambu; spin; pos₁ … pos_L]`.
   The Python/kwant notebooks use (c↑, c↓, c†↓, −c†↑). Spectra, LDOS, ΔQ and densities don't depend on the basis.
-- **TDVP.** TensorBinding's `evolve_with_tdvp_timedep` needs `reverse_step = true`; the default gives wrong dynamics.
+- **TDVP.** TensorBinding's `evolve_with_tdvp_timedep` needs `reverse_step = true` (the default since 0.3.0; the
+  notebooks pass it explicitly).
+- **TensorBinding 0.3.** Its builders default to `layout = :auto`, which in 1D puts the Nambu and spin sites after the
+  position bits. The notebooks read `H.sites` as `[nambu; spin; pos…]`, so every `get_Hamiltonian` call passes
+  `layout = :binary` (the 0.2 order). The T-junction and substrate MPOs are bitwise identical to 0.2.0, the chain MPOs
+  agree to rounding (~1e-15; 0.3 sums the builders' terms exactly). Two things move in
+  `kitaev_charge_difference.ipynb`: the KPM gap estimate (by ~1e-4, from the new default `product = :densitymatrix`
+  of the Chebyshev recursion) and a McWeeny warning (0.3 stops at the truncation floor); ΔQ and the other results are
+  unchanged.
