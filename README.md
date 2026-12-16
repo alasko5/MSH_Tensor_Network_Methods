@@ -88,8 +88,8 @@ Other caches and large outputs (`*.jls`, other `*.npz`, `*.npy`, `*.h5`, the fig
 
 1. **Julia notebooks.** Julia 1.13. `Project.toml` and `Manifest.toml` pin the exact package versions (TensorBinding 0.3.0
    from the General registry, ITensors 0.9, ITensorMPS 0.3, Plots, NPZ, IJulia). The saved outputs of the
-   Julia notebooks were produced with TensorBinding 0.3.0, except `msh_substrate/msh_substrate_ldos_tn.ipynb` (0.2.0).
-   Long runs that the notebooks load from cache files (the T-junction
+   Julia notebooks were produced with TensorBinding 0.3.0 (`msh_substrate/msh_substrate_ldos_tn.ipynb` was re-executed
+   with 0.3.0 and reproduced its 0.2.0 outputs exactly). Long runs that the notebooks load from cache files (the T-junction
    Z/X TDVP, the substrate candidate scan, TDVP and LDOS runs in `msh_substrate/data/`) were computed with 0.2.0; one
    run of each kind was recomputed with 0.3.0 and agreed to the last bit (see "TensorBinding 0.3" below). From this
    directory:

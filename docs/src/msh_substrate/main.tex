@@ -200,8 +200,8 @@ and therefore $\Delta Q$ are the same in both bases.
 \paragraph{TensorBinding version.} The saved outputs of \code{msh\_substrate\_tn.ipynb} and \code{msh\_substrate\_td\_tn.ipynb} were produced
 with TensorBinding 0.3.0; the zero-mode benchmark (TN section 7) was recomputed with it. The long runs these notebooks and
 \code{msh\_substrate\_ldos\_tn.ipynb} load from files (the candidate scan, the MPO-cutoff and chain-length runs, the TDVP runs of
-\code{data/td\_tn\_*.npz}, the LDOS cuts, moments and levels of \code{data/ldos/}) were computed with 0.2.0, as were the saved outputs of the
-LDOS notebook. This is safe: the substrate MPOs ($H$ and $K$) are bitwise identical in both versions, and the solvers run with the same
+\code{data/td\_tn\_*.npz}, the LDOS cuts, moments and levels of \code{data/ldos/}) were computed with 0.2.0; the LDOS notebook, re-executed
+with 0.3.0, reproduced its saved outputs exactly (text and figures). This is safe: the substrate MPOs ($H$ and $K$) are bitwise identical in both versions, and the solvers run with the same
 arguments (\code{build\_K} with an explicit \code{cutoff\_K}, TDVP with \code{reverse\_step = true}). Recomputed with 0.3.0, the following runs
 reproduced their 0.2.0 files to the last bit, apart from wall times: the zero-mode benchmark from $64\times1$ to $2048\times2048$ sites
 ($\chi$, $E_f$, $\Delta Q$, gap, start of $\psi_2$); TDVP at the benchmark point on $16\times4$ ($T_{\rm rot}=10$), at the leaking point on
