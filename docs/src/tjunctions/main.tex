@@ -19,12 +19,12 @@
 {\LARGE\bfseries MSH 3-T-junction array}\\[0.5em]
 {\Large Function reference}\\[1.2em]
 \begin{tabular}{ll}
-\code{msh\_tjunctions\_tn.ipynb} & Julia, TensorBinding.jl / ITensors: MPO, DMRG, TDVP\\
+\code{msh\_tjunctions\_tn.ipynb} & Julia, TensorBinding.jl 0.3.0 / ITensors: MPO, DMRG, TDVP\\
 \code{tjunctions\_python\_ed.ipynb} & Python, kwant: exact diagonalization\\
 \code{tjunctions\_compare.ipynb} & Python: comparison of the two\\
 \end{tabular}\\[1.2em]
 Repository \code{MSH\_Tensor\_Network\_Methods}\\[0.3em]
-29 October 2026
+16 December 2026
 \end{center}
 
 \vspace{1em}
@@ -216,6 +216,12 @@ File & Content (written by)\\
 
 Runtimes stated in the notebooks: the TN notebook takes about 10 minutes with the TDVP cache and about 2.5 hours for a first TDVP run
 with six Julia threads (\code{JULIA\_NUM\_THREADS=6}); the Python notebook about 35 minutes; the comparison seconds.
+
+\paragraph{TensorBinding version.} The saved outputs of \code{msh\_tjunctions\_tn.ipynb} were produced with TensorBinding 0.3.0. The Z and X
+runs of section 6 (about 2.5 hours) are loaded from caches computed with 0.2.0. This is safe: the array MPOs and the dense matrices of
+\code{tb\_reference/} are bitwise identical in both versions, and the TDVP routine runs with the same arguments (\code{reverse\_step = true}
+is passed explicitly). As a check, the F run was recomputed with 0.3.0 and reproduced its 0.2.0 cache to the last bit ($\Delta Q(t)$,
+$\delta n$, the overlaps $z$ and the leakage). The Python and comparison notebooks do not use TensorBinding.
 
 \subsection{Mapping between the two codes}
 

@@ -17,7 +17,7 @@
 {\LARGE\bfseries MSH chain on a 2D substrate}\\[0.5em]
 {\Large Function reference}\\[1.2em]
 \resizebox{\linewidth}{!}{\begin{tabular}{ll}
-\code{msh\_substrate\_tn.ipynb} & Julia, TensorBinding.jl / ITensors: quantics MPO, penalized DMRG\\
+\code{msh\_substrate\_tn.ipynb} & Julia, TensorBinding.jl 0.3.0 / ITensors: quantics MPO, penalized DMRG\\
 \code{msh\_substrate\_python.ipynb} & Python, SciPy / MUMPS: sparse matrix, dense and shift-invert reference\\
 \code{msh\_substrate\_scaling.ipynb} & Python: cost of the methods against system size (plots)\\
 \code{msh\_substrate\_td\_python.ipynb} & Python: the fusion ramp, dense and sparse-matrix reference evolution\\
@@ -28,7 +28,7 @@
 \code{ftz.c} & C: flush-to-zero / denormals-are-zero switch for \code{mumps\_ftz}\\
 \end{tabular}}\\[1.2em]
 Repository \code{MSH\_Tensor\_Network\_Methods}, branch \code{msh-substrate}\\[0.3em]
-3 November 2026
+16 December 2026
 \end{center}
 
 \vspace{1em}
@@ -72,7 +72,7 @@ trivial superconductor and the zero modes stay on the chain row, and the leaking
 \paragraph{Main results.}
 \begin{itemize}
 \item \emph{Benchmark point.} The bond dimensions do not grow with the system size: $\chi(H) = 7$, $\chi(K)\le38$, $\chi(\psi)\le26$ from one row
-  to $2048\times2048$ sites. The TN time grows as $N^{0.14}$ (126 s at $1024^2$, 140 s at $2048^2$, 1.8 GB process memory), against
+  to $2048\times2048$ sites. The TN time grows as $N^{0.17}$ (109 s at $1024^2$, 155 s at $2048^2$, 1.8 GB process memory), against
   $N^{1.5}$ for SuperLU and MUMPS (MUMPS: 70 s at $512^2$, 1013 s and 28.6 GB at $1024^2$; SuperLU fails there on a 32-bit size overflow) and $N^{3.07}$ for
   dense diagonalization. At this point the MUMPS factors contain subnormal numbers, which are slow on x86; with flush-to-zero /
   denormals-are-zero (\code{mumps\_ftz}) the same results take 43 s at $512^2$ and 236 s at $1024^2$. The crossover with the TN is at about
@@ -169,7 +169,8 @@ position register (y bits, then x bits) read as one binary number is
 \[
 n = i_x + i_yN_x,
 \]
-TensorBinding's 2D row-major convention. A shift by one site in $x$ is therefore $\ket n\to\ket{n+1}$ and a shift by one row is
+the row-major order of TensorBinding's binary layout (its 0.2 order; 0.3's builders default to an anti-mirror layout in 2D, which this
+hand-built MPO does not use). A shift by one site in $x$ is therefore $\ket n\to\ket{n+1}$ and a shift by one row is
 $\ket n\to\ket{n+N_x}$, both binary adders on the whole register. In the dense form of the MPO (\code{dense}, big-endian over the
 sites) the index is $n_b\cdot2N + \sigma N + n$ with $n_b,\sigma\in\{0,1\}$. The x qubits are the sites
 $3+L_y,\dots,2+L_y+L_x$ (\code{xqubits}).
@@ -195,6 +196,17 @@ $(u_\uparrow,u_\downarrow,v_\uparrow,v_\downarrow)$. The signed permutation \cod
 and therefore $\Delta Q$ are the same in both bases.
 
 \subsection{Workflow and data files}
+
+\paragraph{TensorBinding version.} The saved outputs of \code{msh\_substrate\_tn.ipynb} and \code{msh\_substrate\_td\_tn.ipynb} were produced
+with TensorBinding 0.3.0; the zero-mode benchmark (TN section 7) was recomputed with it. The long runs these notebooks and
+\code{msh\_substrate\_ldos\_tn.ipynb} load from files (the candidate scan, the MPO-cutoff and chain-length runs, the TDVP runs of
+\code{data/td\_tn\_*.npz}, the LDOS cuts, moments and levels of \code{data/ldos/}) were computed with 0.2.0, as were the saved outputs of the
+LDOS notebook. This is safe: the substrate MPOs ($H$ and $K$) are bitwise identical in both versions, and the solvers run with the same
+arguments (\code{build\_K} with an explicit \code{cutoff\_K}, TDVP with \code{reverse\_step = true}). Recomputed with 0.3.0, the following runs
+reproduced their 0.2.0 files to the last bit, apart from wall times: the zero-mode benchmark from $64\times1$ to $2048\times2048$ sites
+($\chi$, $E_f$, $\Delta Q$, gap, start of $\psi_2$); TDVP at the benchmark point on $16\times4$ ($T_{\rm rot}=10$), at the leaking point on
+$128\times2$ ($T_{\rm rot}=100$), both with the sparse comparison, and at the benchmark point on $1024\times1024$ ($T_{\rm rot}=10$, with the
+final readouts: $p_\pm$, leak, Majorana matrix); and the subgap levels at $256\times256$ (energies, $\chi$, weight maps).
 
 \paragraph{Shared model files.} The model code of the two computing notebooks lives in \code{substrate\_model.jl} (included by the
 TN notebook's setup cell) and \code{substrate\_model.py} (\code{from substrate\_model import *} in the Python setup cell), so that the
@@ -562,8 +574,8 @@ code, and, since $N$ increases along the scan, it is the peak up to and includin
 not resumable: an interrupted scan leaves only the log. The cell prints one line per size (times, $\chi_H$, $\chi_K$, $\chi_\psi$, $K+\psi$ memory,
 RSS, $E_f$, $\Delta Q$, gap, start of $\psi_2$).
 
-Results: $\chi(K) = 31$--38 and $\chi(\psi) = 7$--26 over the whole scan, with no growth along the square scan; \code{t\_total} = 126 s and 140 s, RSS 1841 MB at both;
-$K$ + MPS 1.40 MB at $2048\times2048$; the mirror start at every size; at $2048\times2048$: $E_f = 3.712285\times10^{-4}$, $\Delta Q = -3.446600\times10^{-3}$, gap 0.5529, the converged values from $L = 6$ on.
+Results: $\chi(K) = 26$--38 and $\chi(\psi) = 7$--28 over the whole scan, with no growth along the square scan; \code{t\_total} = 109 s ($1024^2$) and 155 s ($2048^2$), RSS 1774 MB at both;
+$K$ + MPS 1.55 MB at $2048\times2048$; the mirror start at every size; at $2048\times2048$: $E_f = 3.712285\times10^{-4}$, $\Delta Q = -3.446600\times10^{-3}$, gap 0.5529, the converged values from $L = 6$ on.
 
 \subsection{Section 8: a substrate the zero modes leak into}
 
@@ -884,7 +896,7 @@ in GB and hours. \code{t\_mumps\_ftz\_2048} is the same from the FTZ/DAZ time. P
 Two log--log panels (width scan, square scan) of the wall time against $N$: TN \code{t\_total} (build of $H$ and $K$, three DMRGs, pairing),
 and the eigensolver time (including the factorization) of SuperLU, MUMPS, MUMPS (FTZ/DAZ) and dense. On the square panel, dashed power-law
 fits through the largest points (TN and both MUMPS series four, SuperLU and dense three) with the exponent in the legend, and the two MUMPS
-estimates as open diamonds. Square scan: TN (DMRG) $N^{0.14}$, SuperLU $N^{1.54}$, MUMPS $N^{1.51}$, MUMPS (FTZ/DAZ) $N^{1.19}$, dense $N^{3.07}$.
+estimates as open diamonds. Square scan: TN (DMRG) $N^{0.17}$, SuperLU $N^{1.54}$, MUMPS $N^{1.51}$, MUMPS (FTZ/DAZ) $N^{1.19}$, dense $N^{3.07}$.
 The FTZ/DAZ exponent is lower because the subnormal slowdown grows with the size (1.6 times at $512^2$, 4.3 at $1024^2$).
 
 \subsection{Section 2: memory}
@@ -893,7 +905,7 @@ One log--log panel of peak memory against $N$: the Julia process RSS (whole proc
 TN data itself (\code{mem\_K\_MB + mem\_psi\_MB}), the RSS of each Python method (its own forked process, baseline about 110 MB included), the
 MUMPS in-core estimates (open diamonds), the dense-matrix line $16D^2$ bytes, and the 188 GB of the machine. Printed: the growth exponents of the
 SuperLU and MUMPS RSS over their three largest square sizes (\code{fit}), measured against estimated MUMPS memory for $N\ge65\,536$, and the TN
-data and process RSS at $2048\times2048$. RSS grows as $N^{0.98}$ (SuperLU) and $N^{1.05}$ (MUMPS) over the three largest sizes; MUMPS measured/estimated: 1552/1326 MB ($256^2$), 6594/6117 MB ($512^2$), 28636/27913 MB ($1024^2$), i.e.\ the measured RSS is 17\,\%, 8\,\% and 2.6\,\% above the estimate; MUMPS with FTZ/DAZ within 0.7\,\% of MUMPS for $N\ge65\,536$ (not plotted); TN data 1.40 MB and Julia RSS 1841 MB at $2048\times2048$.
+data and process RSS at $2048\times2048$. RSS grows as $N^{0.98}$ (SuperLU) and $N^{1.05}$ (MUMPS) over the three largest sizes; MUMPS measured/estimated: 1552/1326 MB ($256^2$), 6594/6117 MB ($512^2$), 28636/27913 MB ($1024^2$), i.e.\ the measured RSS is 17\,\%, 8\,\% and 2.6\,\% above the estimate; MUMPS with FTZ/DAZ within 0.7\,\% of MUMPS for $N\ge65\,536$ (not plotted); TN data 1.55 MB and Julia RSS 1774 MB at $2048\times2048$.
 
 \subsection{Section 3: accuracy}
 
@@ -1399,7 +1411,8 @@ at the leaking point, $\chi(\psi_f)$ 43 and 211--214; agreement with the sparse 
 
 \paragraph{Section 3: whole-map KPM.} \code{chebyshev\_mpo\_chi} runs the MPO Chebyshev recursion $T_{n+1} = 2\tilde HT_n - T_{n-1}$ (cap 256,
 cutoff $10^{-10}$) at $32\times32$: $\chi(T_n)$ = 18, 123, 203, 256 at $n$ = 2, 5, 10, 15, then about 7.5 s per step. The prototype with
-TensorBinding's \code{KPM\_Tn} and \code{get\_ldos\_diag\_from\_Tn} (512 moments, 61 energies) ran over 4 hours without finishing, against 48 s for
+TensorBinding's \code{KPM\_Tn} and \code{get\_ldos\_diag\_from\_Tn} (512 moments, 61 energies; TensorBinding 0.2.0, not repeated with 0.3's
+density-matrix products) ran over 4 hours without finishing, against 48 s for
 the exact KPM from dense eigenpairs: not viable.
 
 \paragraph{Section 4: per-site KPM.} \code{site\_kpm\_moments} at the first chain site, 512 moments, cap 512: 304 s per site at $256^2$ and 382 s at

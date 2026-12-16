@@ -13,7 +13,7 @@ complex128 throughout, median of the repetitions after a first (warm-up) one, as
 | GPU | NVIDIA GeForce RTX 4070, 12 GB (consumer Ada card: FP64 throughput is 1/64 of FP32) |
 | driver / CUDA | 570.86.16 / CUDA 12.8 (nvcc 12.8.61) |
 | Python | conda env `~/.conda/envs/gpu_bench`: Python 3.12.16, NumPy 2.5.4, SciPy 1.18.1, CuPy 13.4.1 (CUDA runtime 12.8) |
-| Julia | 1.13.2, env `gpu_bench/jlenv` (copy of the repo's Project/Manifest minus IJulia/Plots, plus CUDA.jl 6.5.1): TensorBinding 0.2.0, ITensors 0.9.32, ITensorMPS 0.3.44, OpenBLAS (Haswell kernel, ~83 GFLOP/s zgemm single thread) |
+| Julia | 1.13.2, env `gpu_bench/jlenv` (copy of the repo's Project/Manifest minus IJulia/Plots, plus CUDA.jl 6.5.1): TensorBinding 0.2.0 (the env now pins 0.3.0; the benchmarked calls do not change: TDVP passes `reverse_step=true` and `build_K` an explicit `cutoff_K`), ITensors 0.9.32, ITensorMPS 0.3.44, OpenBLAS (Haswell kernel, ~83 GFLOP/s zgemm single thread) |
 
 Load: the machine is shared (other users' Jupyter kernels); the load average was 0.7–2.1 during the runs (logged in
 `gpu_bench/logs/*.log`), i.e. 1–2 busy cores out of 24. The single-thread CPU sparse step was run twice (before and after the
